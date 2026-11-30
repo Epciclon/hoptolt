@@ -9,8 +9,7 @@ const notificationService = require('../../modules/notification/notification.ser
  * emitiendo eventos en tiempo real hacia los usuarios.
  */
 const startFeedingCron = () => {
-    // Ejecutar cada minuto ('* * * * *') para detectar de inmediato la apertura de turnos y cumplimiento de intervalos
-    cron.schedule('* * * * *', async () => {
+    cron.schedule('*/5 * * * *', async () => {
         try {
             await notificationService.checkAllProfilesFeedingNotifications();
         } catch (error) {
