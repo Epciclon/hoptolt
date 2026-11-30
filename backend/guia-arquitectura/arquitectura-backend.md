@@ -61,9 +61,9 @@ backend/src/
 │
 ├── infrastructure/                        # Conectores externos y procesos de soporte
 │   ├── database/
-│   │   └── connection.js                  # Instancia única de Sequelize (SSL Supabase + pool max: 15, min: 2)
+│   │   └── connection.js                  # Instancia única de Sequelize (SSL Supabase + pool max: 10, min: 1)
 │   ├── crons/
-│   │   ├── feeding.cron.js                # Evaluación automática de recordatorios de alimentación (* * * * *)
+│   │   ├── feeding.cron.js                # Evaluación automática de recordatorios de alimentación (*/5 * * * *)
 │   │   └── reproduction.cron.js           # Transición automática Monta → Gestación (24h) → Lactancia (31d) (0 * * * *)
 │   └── docs/                              # Configuración Swagger / OpenAPI
 │
@@ -182,7 +182,7 @@ DTO (common/dtos) → Response JSON   |   o error capturado por error.middleware
 - **Protección de endpoints y DTOs**: separación de modelo de persistencia y respuesta API; el stack trace solo se expone fuera de producción.
 - **Healthcheck y Monitoreo**: `GET /api/health` responde estado del servidor, `timestamp` y `uptime` sin sobrecargar la base de datos.
 - **Tareas en segundo plano (`infrastructure/crons/`)**:
-  - `feeding.cron.js`: evalúa cada minuto los turnos y ventanas de recordatorios de alimentación.
+  - `feeding.cron.js`: evalúa cada 5 minutos los turnos y ventanas de recordatorios de alimentación.
   - `reproduction.cron.js`: evalúa cada hora transiciones automáticas de reproducción (`monta` → `gestacion` a las 24 h; `gestacion` → `lactancia` a los 31 días) registrando auditoría de sistema y notificaciones.
 
 ---
