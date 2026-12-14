@@ -12,9 +12,6 @@ const WorkerPermission = sequelize.define('WorkerPermission', {
         allowNull: false,
         references: { model: 'farm_members', key: 'id' }
     },
-    // Módulos: cages, races, rabbits, genealogy, assignments,
-    //          feeding, vaccination, deworming, cleaning, mortality,
-    //          reproduction, reports, knowledge
     moduleName: {
         type: DataTypes.STRING(50),
         allowNull: false

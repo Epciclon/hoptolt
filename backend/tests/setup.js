@@ -67,6 +67,7 @@ jest.mock('../src/domain/models', () => {
     Invitation: mockModel('Invitation'),
     Notification: mockModel('Notification'),
     AuditLog: mockModel('AuditLog'),
+    Incident: mockModel('Incident'),
     Op
   };
 

@@ -41,12 +41,11 @@ function DashboardHomeContent() {
         </p>
       </div>
 
-      {/* Calendario de Dashboard */}
       <Card>
-        <CardHeader 
-          title={canViewReproduction ? "Calendario de Eventos" : "Calendario General"} 
+        <CardHeader
+          title={canViewReproduction ? "Calendario de Eventos" : "Calendario General"}
           subtitle={canViewReproduction ? "Alterna entre las vistas para ver los partos, destetes o conejas en celo." : undefined}
-          tutorialUrl="https://youtu.be/x7AUSHSb-3A" 
+          tutorialUrl="https://youtu.be/x7AUSHSb-3A"
         />
         <div className="px-1 pb-1">
           <Suspense fallback={
@@ -59,7 +58,6 @@ function DashboardHomeContent() {
         </div>
       </Card>
 
-      {/* Stats Cards */}
       <div className="mt-8 mb-4">
         <h3 className="text-xl font-bold text-main">Estado de Población</h3>
         <p className="text-sm text-muted">Resumen actual de los animales registrados en tu galpón.</p>

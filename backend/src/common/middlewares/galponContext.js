@@ -3,7 +3,6 @@ const AppError = require('../../errors/AppError');
 
 exports.galponContext = async (req, res, next) => {
     try {
-        // Usar el activeGalponId del perfil del usuario
         if (!req.user.activeGalponId) {
             throw new AppError('No hay un galpón activo seleccionado.', 400);
         }

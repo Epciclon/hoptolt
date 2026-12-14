@@ -113,27 +113,51 @@ describe('NotificationService', () => {
       Galpon.findAll = jest.fn().mockResolvedValue([{ id: 1 }]);
     });
 
-    it('checks and creates birth notifications', async () => {
-      Reproduction.findAll = jest.fn().mockResolvedValue([]);
-      Notification.findAll = jest.fn().mockResolvedValue([]);
+    it('checks and creates birth notifications for upcoming births and cleans stale alerts', async () => {
+      const todayStr = new Date().toLocaleDateString('sv', { timeZone: 'America/Guayaquil' });
+      Reproduction.findAll = jest.fn().mockResolvedValue([
+        {
+          id: 10,
+          galponId: 1,
+          femaleId: 5,
+          estimatedBirthDate: todayStr,
+          female: { code: 'F005', name: 'Perla', assignments: [{ cageNumber: 4 }] }
+        }
+      ]);
+      Notification.findAll = jest.fn().mockResolvedValue([
+        { id: 88, data: JSON.stringify({ type: 'birth_warning', reproductionId: 999 }) }
+      ]);
       Notification.bulkCreate = jest.fn().mockResolvedValue([]);
+      Notification.destroy = jest.fn().mockResolvedValue(1);
 
-      await expect(notificationService.checkAndCreateBirthNotifications('p1')).resolves.not.toThrow();
+      await notificationService.checkAndCreateBirthNotifications('p1');
+      expect(Notification.bulkCreate).toHaveBeenCalled();
+      expect(Notification.destroy).toHaveBeenCalled();
     });
   });
 
   describe('checkAndCreateWeaningNotifications', () => {
     beforeEach(() => {
       FarmMember.findAll = jest.fn().mockResolvedValue([]);
-      Galpon.findAll = jest.fn().mockResolvedValue([]);
+      Galpon.findAll = jest.fn().mockResolvedValue([{ id: 1 }]);
     });
 
-    it('checks and creates weaning notifications', async () => {
-      Reproduction.findAll = jest.fn().mockResolvedValue([]);
+    it('checks and creates weaning notifications when lactation >= 30 days', async () => {
+      Reproduction.findAll = jest.fn().mockResolvedValue([
+        {
+          id: 20,
+          galponId: 1,
+          femaleId: 6,
+          estimatedBirthDate: '2024-01-01',
+          female: { code: 'F006', name: 'Nube', assignments: [{ cageNumber: 2 }] }
+        }
+      ]);
       Notification.findAll = jest.fn().mockResolvedValue([]);
-      Notification.bulkCreate = jest.fn().mockResolvedValue([]);
+      Notification.create = jest.fn().mockResolvedValue({ id: 1 });
+      Notification.destroy = jest.fn().mockResolvedValue(0);
 
-      await expect(notificationService.checkAndCreateWeaningNotifications('p1')).resolves.not.toThrow();
+      await notificationService.checkAndCreateWeaningNotifications('p1');
+      expect(Notification.create).toHaveBeenCalled();
     });
   });
 
@@ -171,6 +195,64 @@ describe('NotificationService', () => {
 
     it('checks and handles feeding notifications without throwing', async () => {
       await expect(notificationService.checkAndCreateFeedingNotifications('p1')).resolves.not.toThrow();
+    });
+
+    it('checkAllProfilesFeedingNotifications checks unique owned and worker profiles', async () => {
+      Galpon.findAll = jest.fn().mockResolvedValue([{ profileId: 'p1' }, { profileId: 'p2' }]);
+      FarmMember.findAll = jest.fn().mockResolvedValue([{ profileId: 'p2' }, { profileId: 'w1' }]);
+      const spy = jest.spyOn(notificationService, 'checkAndCreateFeedingNotifications').mockResolvedValue(undefined);
+
+      await notificationService.checkAllProfilesFeedingNotifications();
+      expect(spy).toHaveBeenCalledTimes(3);
+      spy.mockRestore();
+    });
+  });
+
+  describe('cleaning intervals and assignment content helpers', () => {
+    it('_findDirtyCages merges overlapping occupation intervals and flags cages >= 3 days', () => {
+      const now = Date.now();
+      const fiveDaysAgo = new Date(now - 5 * 24 * 60 * 60 * 1000).toISOString();
+      const cages = [{ id: 1, number: 12, galponId: 1 }];
+      const cleanings = [{ cageId: 1, cleaningDate: fiveDaysAgo }];
+      const assignments = [
+        { cageId: 1, status: 'asignado', assignedAt: fiveDaysAgo },
+        { cageId: 1, status: 'liberado', assignedAt: fiveDaysAgo, updatedAt: new Date(now - 2 * 24 * 60 * 60 * 1000).toISOString() }
+      ];
+
+      const dirty = notificationService._findDirtyCages(cages, cleanings, assignments, now);
+      expect(dirty).toHaveLength(1);
+      expect(dirty[0].daysWithoutCleaning).toBeGreaterThanOrEqual(5);
+    });
+
+    it('_syncCleaningNotification updates existing grouped notification or creates new one', async () => {
+      const updateMock = jest.fn().mockResolvedValue({});
+      Notification.destroy = jest.fn().mockResolvedValue(1);
+      Notification.create = jest.fn().mockResolvedValue({ id: 2 });
+
+      await notificationService._syncCleaningNotification(
+        'p1',
+        [{ cageId: 1, cageNumber: 4, daysWithoutCleaning: 4 }],
+        [{ id: 10, title: 'Old', message: 'Old', data: { pendingCages: [], cagesCount: 0 }, update: updateMock }]
+      );
+      expect(updateMock).toHaveBeenCalled();
+
+      await notificationService._syncCleaningNotification(
+        'p1',
+        [{ cageId: 1, cageNumber: 4, daysWithoutCleaning: 4 }, { cageId: 2, cageNumber: 5, daysWithoutCleaning: 3 }],
+        [{ id: 11, title: 'Legacy', message: 'Legacy', data: {} }]
+      );
+      expect(Notification.destroy).toHaveBeenCalledWith({ where: { id: [11] } });
+      expect(Notification.create).toHaveBeenCalled();
+    });
+
+    it('_buildAssignmentNotificationContent handles single female and multi-rabbit removal', () => {
+      const single = notificationService._normalizeRabbitIdentifiers([{ name: 'Estrella', code: 'R1', sex: 'hembra' }]);
+      const singleText = notificationService._buildAssignmentNotificationContent(7, single, true);
+      expect(singleText.title).toBe('Nueva Asignación de Coneja');
+
+      const multi = notificationService._normalizeRabbitIdentifiers(['R1', 'R2']);
+      const removedText = notificationService._buildAssignmentNotificationContent(7, multi, false);
+      expect(removedText.title).toBe('Conejos Removidos');
     });
   });
 });

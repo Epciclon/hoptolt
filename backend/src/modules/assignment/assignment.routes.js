@@ -5,7 +5,7 @@ const { galponContext } = require('../../common/middlewares/galponContext');
 const { requirePermission } = require('../../common/middlewares/authorization.middleware');
 const { authenticate } = require('../../common/middlewares/auth.middleware');
 
-router.use('/assignments', authenticate); // Protect all routes in this router
+router.use('/assignments', authenticate);
 
 router.post('/assignments', requirePermission('assignments', 'canCreate'), galponContext, assignmentController.assignRabbits);
 router.put('/assignments/move', requirePermission('assignments', 'canCreate'), galponContext, assignmentController.moveRabbit);

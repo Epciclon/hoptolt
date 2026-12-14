@@ -24,7 +24,7 @@ interface FilterBarProps {
   onSearchChange: (val: string) => void;
   filters?: FilterConfig[];
   className?: string;
-  children?: ReactNode; // For additional actions like clear filters
+  children?: ReactNode;
 }
 
 export function FilterBar({

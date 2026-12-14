@@ -88,8 +88,7 @@ class GrowthService {
 
     _processRabbitGrowthSync(rabbit, today, updatesResult) {
         const birthDate = new Date(rabbit.birthDate);
-        
-        // Calcular meses basados en 30 días
+
         const diffTime = today.getTime() - birthDate.getTime();
         const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
         let currentMonths = Math.floor(diffDays / 30);
@@ -105,13 +104,12 @@ class GrowthService {
         if (startMonth > endMonth) return;
 
         let finalWeight = Number.parseFloat(rabbit.weight || '0');
-        
+
         for (let m = startMonth; m <= endMonth; m++) {
-            // Fecha exacta cada 30 días
             const exactDate = new Date(birthDate.getTime() + m * 30 * 24 * 60 * 60 * 1000);
-            
+
             const estimatedWeightForMonth = this.calculateEstimatedWeight(rabbit.purpose, m);
-            
+
             updatesResult.catchUpGrowths.push({
                 rabbitId: rabbit.id,
                 weight: estimatedWeightForMonth,
@@ -122,14 +120,14 @@ class GrowthService {
 
         const newEstimatedWeight = this.calculateEstimatedWeight(rabbit.purpose, endMonth);
         const updates = { rabbitId: rabbit.id, age: endMonth, weight: newEstimatedWeight };
-        
+
         const rabbitLabel = rabbit.name ? `${rabbit.name} - ${rabbit.code}` : rabbit.code;
         const monthWord = endMonth === 1 ? 'mes' : 'meses';
         let msg = `${rabbitLabel} ha alcanzado los ${endMonth} ${monthWord} de edad con un peso estimado de ${newEstimatedWeight} kg. `;
         if (endMonth === maxAge) {
             msg += `Ha alcanzado la madurez.`;
         }
-        
+
         updatesResult.messages.push({
             rabbitId: rabbit.id,
             galponId: rabbit.galponId,
@@ -159,7 +157,7 @@ class GrowthService {
             } else if (typeof rabbit.update === 'function') {
                 await rabbit.update({ age: update.age, weight: update.weight });
             }
-            
+
             const rabbitLabel = rabbit.name ? `${rabbit.name} - ${rabbit.code}` : rabbit.code;
             const beforeData = { age: oldAge };
             const afterData = { age: update.age };
@@ -362,7 +360,6 @@ class GrowthService {
         const { messages, rabbitsToUpdate, catchUpGrowths } = updatesResult;
 
         if (catchUpGrowths && catchUpGrowths.length > 0) {
-            // Insertar todos los historiales atrasados con sus fechas correctas
             const growthRecords = catchUpGrowths.map(g => ({
                 rabbitId: g.rabbitId,
                 weight: g.weight,
@@ -387,7 +384,6 @@ class GrowthService {
             ]);
             userUpdates = messages.filter(m => ownedGalponIds.has(m.galponId));
         } else {
-            // Usuario es trabajador: solo recibe notificaciones si tiene permisos en el módulo y jaulas asignadas
             const workerMemberships = memberships.filter(m => m.role === 'worker');
             userUpdates = await this._filterWorkerGrowthMessages(workerMemberships, messages);
         }
@@ -402,7 +398,6 @@ class GrowthService {
                 data: payload.data
             });
         } else {
-            // Limpiar notificaciones huérfanas si el usuario no tiene permisos o jaulas
             await Notification.destroy({
                 where: {
                     profileId,
@@ -420,7 +415,6 @@ class GrowthService {
             : await Rabbit.findByPk(rabbitOrId);
         if (!rabbit) return;
 
-        // Borramos historial anterior solo cuando no es un conejo recién creado
         if (!options.isNew) {
             await Growth.destroy({ where: { rabbitId: rabbit.id } });
         }
@@ -436,13 +430,10 @@ class GrowthService {
         const endMonth = Math.min(currentMonths, maxAge);
 
         const growthsToCreate = [];
-        
-        // 1. Armar todo el historial estimado antiguo (mes a mes)
+
         for (let m = 1; m <= endMonth; m++) {
-            // Fecha exacta cada 30 días
             const exactDate = new Date(birthDate.getTime() + m * 30 * 24 * 60 * 60 * 1000);
-            
-            // Para el último mes que cumplió, usamos el peso que tiene actualmente
+
             const weightToLog = (m === endMonth) ? rabbit.weight : this.calculateEstimatedWeight(rabbit.purpose, m);
 
             growthsToCreate.push({
@@ -456,8 +447,7 @@ class GrowthService {
         if (growthsToCreate.length > 0) {
             await Growth.bulkCreate(growthsToCreate);
         }
-        
-        // 3. Actualizamos la edad solo si difiere de la actual
+
         if (rabbit.age !== endMonth && typeof rabbit.save === 'function') {
             rabbit.age = endMonth;
             await rabbit.save();

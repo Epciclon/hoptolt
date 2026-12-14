@@ -62,7 +62,7 @@ export function CleaningCatalog({ onSuccess }: Readonly<CleaningCatalogProps>) {
 
   const getCageDaysWithoutCleaning = (cageId: number) => {
     const last = getCageLastCleaning(cageId);
-    if (!last) return null; // Sin registros previos
+    if (!last) return null;
     const lastDate = new Date(new Date(last.cleaningDate).toLocaleString('en-US', { timeZone: 'America/Guayaquil' }));
     lastDate.setHours(0, 0, 0, 0);
     const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Guayaquil' }));
@@ -71,7 +71,6 @@ export function CleaningCatalog({ onSuccess }: Readonly<CleaningCatalogProps>) {
     return diffDays;
   };
 
-  // Jaulas limpiadas hoy en Ecuador
   const cleanedCageIdsToday = useMemo(() => {
     return new Set(
       cleanings
@@ -87,7 +86,6 @@ export function CleaningCatalog({ onSuccess }: Readonly<CleaningCatalogProps>) {
 
   const cleaningPercentage = totalCages > 0 ? (cleanedCountToday / totalCages) * 100 : 0;
 
-  // Jaulas pendientes: únicamente las que acumulan 3 o más días sin limpieza (o sin registro previo) y que no se hayan limpiado hoy
   const pendingOverdueCages = useMemo(() => {
     return allCageGroups.filter(g => {
       if (cleanedCageIdsToday.has(g.cageId)) return false;
@@ -134,7 +132,6 @@ export function CleaningCatalog({ onSuccess }: Readonly<CleaningCatalogProps>) {
     <div className="flex flex-col gap-6 animate-in fade-in duration-300">
       {error && <Alert variant="error" message={error} />}
 
-      {/* Sección de Estadísticas y Jaulas Pendientes */}
       {totalCages > 0 && (
         <div className="bg-card border border-strong rounded-lg p-5">
           <h3 className="text-sm font-semibold text-main mb-4 flex items-center gap-2">
@@ -146,9 +143,9 @@ export function CleaningCatalog({ onSuccess }: Readonly<CleaningCatalogProps>) {
               <span className="text-emerald-600 font-semibold">{cleanedCountToday} / {totalCages} Jaulas</span>
             </div>
             <div className="w-full bg-theme-surface border border-default rounded-full h-2">
-              <div 
-                className="bg-emerald-500 h-2 rounded-full transition-all duration-500" 
-                style={{ width: `${Math.min(cleaningPercentage, 100)}%` }} 
+              <div
+                className="bg-emerald-500 h-2 rounded-full transition-all duration-500"
+                style={{ width: `${Math.min(cleaningPercentage, 100)}%` }}
               />
             </div>
           </div>
@@ -203,10 +200,10 @@ export function CleaningCatalog({ onSuccess }: Readonly<CleaningCatalogProps>) {
       </div>
 
       <div className="flex justify-end">
-        <Button 
-          type="button" 
+        <Button
+          type="button"
           variant={selectedCageNumbers.length === cageGroups.length && cageGroups.length > 0 ? 'success' : 'secondary'}
-          size="sm" 
+          size="sm"
           onClick={selectAllCages}
         >
           {selectedCageNumbers.length === cageGroups.length && cageGroups.length > 0 ? 'Deseleccionar todas' : 'Seleccionar todas'}

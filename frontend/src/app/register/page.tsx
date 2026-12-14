@@ -151,7 +151,6 @@ export default function RegisterPage() {
     try {
       await authService.register(values);
       setIsRedirecting(true);
-      // En vez de redirigir al login directamente, les informamos que verifiquen su correo
       showToast('Registro exitoso. Por favor revisa la bandeja de entrada de tu correo electrónico (o spam) para verificar tu cuenta antes de iniciar sesión.', 'success');
       setTimeout(() => {
         router.push('/login?registered=true');
@@ -181,7 +180,6 @@ export default function RegisterPage() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 animate-fade-in-right" style={{ animationDelay: '0.4s' }}>
 
-        {/* Nombre completo + Username */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <RegisterTextField
             id="fullName"
@@ -199,7 +197,6 @@ export default function RegisterPage() {
           />
         </div>
 
-        {/* Email */}
         <RegisterTextField
           id="email"
           label="Correo Electrónico"
@@ -209,7 +206,6 @@ export default function RegisterPage() {
           errorMessage={errors.email?.message}
         />
 
-        {/* Contraseña + Confirmación */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <RegisterPasswordField
             id="password"
@@ -229,7 +225,6 @@ export default function RegisterPage() {
           />
         </div>
 
-        {/* Términos y condiciones */}
         <div className="flex flex-col mb-4 text-left">
           <label className="flex items-start space-x-3 cursor-pointer">
             <div className="flex-shrink-0 mt-1">

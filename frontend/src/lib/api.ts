@@ -1,11 +1,6 @@
 import axios from 'axios';
 import { createClient } from '@/utils/supabase/client';
 
-/**
- * Cliente Axios para comunicarse con el backend.
- * El interceptor de request adjunta automáticamente el access_token de la
- * sesión activa de Supabase como Bearer token en la cabecera Authorization.
- */
 const api = axios.create({
   baseURL: '/api',
   headers: {
@@ -17,7 +12,6 @@ const api = axios.create({
   },
 });
 
-// Control de concurrencia para la renovación del token
 let isRefreshing = false;
 let failedQueue: Array<{
   resolve: (value?: any) => void;
@@ -35,14 +29,12 @@ const processQueue = (error: any, token: string | null = null) => {
   failedQueue = [];
 };
 
-// Interceptor de REQUEST: inyecta el JWT de Supabase en cada petición o lo renueva si está próximo a expirar
 api.interceptors.request.use(async (config) => {
   try {
     const supabase = createClient();
     const { data: { session } } = await supabase.auth.getSession();
     if (session?.access_token) {
       const nowSeconds = Math.floor(Date.now() / 1000);
-      // Renovación proactiva: si faltan menos de 90 segundos para expirar, refrescar usando el refresh token
       if (session.expires_at && session.expires_at - nowSeconds < 90) {
         const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
         if (!refreshError && refreshed?.session?.access_token) {
@@ -58,7 +50,6 @@ api.interceptors.request.use(async (config) => {
     delete config.headers.Authorization;
   }
 
-  // Asegurar que los campos null se envíen explícitamente en el body (para PUTs)
   if (config.data && config.method === 'put') {
     config.data = structuredClone(config.data);
   }
@@ -119,13 +110,11 @@ async function handleRefreshToken(originalRequest: any) {
   }
 }
 
-// Interceptor de RESPONSE: maneja renovación con Refresh Token en 401 y errores globales
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
 
-    // Si el backend devuelve 401 y aún no se ha reintentado la petición, usar el refresh token
     if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
       return handleRefreshToken(originalRequest);
     }

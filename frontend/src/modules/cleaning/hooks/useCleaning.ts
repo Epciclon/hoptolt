@@ -12,7 +12,6 @@ export function useCleaning(filters?: { profileId?: string; date?: string }) {
   const queryClient = useQueryClient();
   const { activeGalpon } = useActiveGalpon();
 
-  // Query: Fetch Cleanings
   const {
     data: cleanings = [],
     isLoading: loadingCleanings,
@@ -34,7 +33,6 @@ export function useCleaning(filters?: { profileId?: string; date?: string }) {
     enabled: !!activeGalpon,
   });
 
-  // Query: Fetch Assigned Rabbits
   const {
     data: assignedRabbits = [],
     isLoading: loadingRabbits,
@@ -48,7 +46,6 @@ export function useCleaning(filters?: { profileId?: string; date?: string }) {
     enabled: !!activeGalpon,
   });
 
-  // Query: Fetch Memberships
   const {
     data: membershipData,
     isLoading: loadingMembership,

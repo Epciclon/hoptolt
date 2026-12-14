@@ -79,7 +79,6 @@ export default function NotificationsPage() {
     }
   };
 
-
   const handleAcceptInvitation = async (notification: Notification) => {
     const token = notification.data?.invitationToken;
     if (!token) return;
@@ -118,8 +117,6 @@ export default function NotificationsPage() {
   };
 
   const handleNotificationClick = async (notification: Notification) => {
-    // Las advertencias del sistema (limpieza, parto, destete, alimentación) NO se deben marcar como leídas
-    // solo por hacer clic o navegar, ya que el usuario aún no ha realizado la acción en el módulo.
     const isActionableWarning = !notification.data?.isContract && (
       notification.data?.type === 'feeding_reminder' ||
       notification.data?.type === 'cleaning_warning' ||
@@ -155,8 +152,6 @@ export default function NotificationsPage() {
     }
   };
 
-
-
   const totalPages = pagination?.totalPages || 1;
 
   return (
@@ -181,36 +176,36 @@ export default function NotificationsPage() {
         </div>
 
         <div className="p-4 border-b border-default flex gap-2 overflow-x-auto bg-card">
-          <Button 
-            variant={filter === 'all' ? 'primary' : 'outline'} 
+          <Button
+            variant={filter === 'all' ? 'primary' : 'outline'}
             onClick={() => handleFilterChange('all')}
             className="rounded-full px-5 text-xs sm:text-sm shrink-0"
           >
             Todas
           </Button>
-          <Button 
-            variant={filter === 'unread' ? 'primary' : 'outline'} 
+          <Button
+            variant={filter === 'unread' ? 'primary' : 'outline'}
             onClick={() => handleFilterChange('unread')}
             className="rounded-full px-5 text-xs sm:text-sm shrink-0"
           >
             No leídas
           </Button>
-          <Button 
-            variant={filter === 'read' ? 'primary' : 'outline'} 
+          <Button
+            variant={filter === 'read' ? 'primary' : 'outline'}
             onClick={() => handleFilterChange('read')}
             className="rounded-full px-5 text-xs sm:text-sm shrink-0"
           >
             Leídas
           </Button>
-          <Button 
-            variant={filter === 'alerts' ? 'primary' : 'outline'} 
+          <Button
+            variant={filter === 'alerts' ? 'primary' : 'outline'}
             onClick={() => handleFilterChange('alerts')}
             className="rounded-full px-5 text-xs sm:text-sm shrink-0"
           >
             Alertas
           </Button>
-          <Button 
-            variant={filter === 'notices' ? 'primary' : 'outline'} 
+          <Button
+            variant={filter === 'notices' ? 'primary' : 'outline'}
             onClick={() => handleFilterChange('notices')}
             className="rounded-full px-5 text-xs sm:text-sm shrink-0"
           >
@@ -249,7 +244,6 @@ export default function NotificationsPage() {
                       !notification.read ? "bg-primary-50/60 dark:bg-primary-950/20 hover:bg-primary-50/90 dark:hover:bg-primary-950/30" : "hover:bg-theme-surface"
                     )}
                   >
-                    {/* Fila superior: icono de tipo y categoría a la izquierda, tiempo y eliminar a la derecha */}
                     <div className="flex items-center justify-between gap-3 min-w-0">
                       <button
                         type="button"
@@ -272,7 +266,7 @@ export default function NotificationsPage() {
                           {formatTime(notification.updatedAt || notification.createdAt)}
                         </span>
                         {!(notification.type === 'warning' || notification.type === 'invitation' || notification.data?.isContract) && (
-                          <button 
+                          <button
                             type="button"
                             onClick={() => {
                               void handleDelete(notification.id);
@@ -293,7 +287,6 @@ export default function NotificationsPage() {
 
                       return (
                         <>
-                          {/* Fila de título completo a ancho total y mensaje interactivo */}
                           <button
                             type="button"
                             onClick={() => { void handleNotificationClick(notification); }}

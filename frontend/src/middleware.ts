@@ -1,10 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 
-/**
- * Función para verificar si un token JWT proviene de un flujo de recuperación de contraseña.
- * Utiliza atob para compatibilidad nativa con Edge Runtime de Next.js.
- */
 function isRecoverySession(accessToken?: string): boolean {
   if (!accessToken) return false
   try {
@@ -52,23 +48,15 @@ function checkUserAccessRedirect(user: any, pathname: string, isGuestOnly: boole
   return null;
 }
 
-/**
- * Middleware de protección de rutas de Next.js.
- * - Rutas públicas (/login, /register, /forgot-password, /reset-password): accesibles sin sesión.
- * - Rutas protegidas (/dashboard/**): redirigen a /login si no hay sesión activa.
- * - Parámetros o sesión de recuperación: bloquea estrictamente el acceso a cualquier ruta interna y redirige a /reset-password.
- */
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const recoveryRedirect = checkRecoveryParamRedirect(request, pathname);
   if (recoveryRedirect) return recoveryRedirect;
 
-  // Rutas públicas que no requieren autenticación previa
   const publicPaths = ['/login', '/register', '/forgot-password', '/reset-password', '/terms', '/privacy'];
   const isPublic = publicPaths.some((p) => pathname.startsWith(p));
 
-  // Rutas de autenticación para invitados (si ya tiene sesión, no debe ir a login, register, forgot-password ni reset-password)
   const guestOnlyPaths = ['/login', '/register', '/forgot-password', '/reset-password'];
   const isRecoveryLink = pathname.startsWith('/reset-password') && (
     request.nextUrl.searchParams.has('code') ||
@@ -76,7 +64,6 @@ export async function middleware(request: NextRequest) {
   );
   const isGuestOnly = guestOnlyPaths.some((p) => pathname.startsWith(p)) && !isRecoveryLink;
 
-  // Crear cliente Supabase SSR con cookies del request
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -96,7 +83,6 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  // E2E test bypass para pruebas automatizadas
   const isE2EAllowed =
     process.env.NODE_ENV !== 'production' ||
     process.env.E2E_BYPASS_ENABLED === 'true' ||
@@ -109,8 +95,6 @@ export async function middleware(request: NextRequest) {
   const { data: { session } } = await supabase.auth.getSession();
   const user = session?.user;
 
-  // 2. Si la sesión activa proviene de un flujo de recuperación (AMR === 'recovery'),
-  // BLOQUEAR acceso a cualquier ruta interna y obligar a ir a /reset-password
   if (session?.access_token && isRecoverySession(session.access_token) && !pathname.startsWith('/reset-password')) {
     return NextResponse.redirect(new URL('/reset-password', request.url));
   }
@@ -118,7 +102,6 @@ export async function middleware(request: NextRequest) {
   const accessRedirect = checkUserAccessRedirect(user, pathname, isGuestOnly, isPublic, request);
   if (accessRedirect) return accessRedirect;
 
-  // Agregar headers para prevenir cacheo de páginas protegidas
   if (!isPublic) {
     response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0, s-maxage=0');
     response.headers.set('Pragma', 'no-cache');
@@ -131,12 +114,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Aplica el middleware a todas las rutas excepto:
-     * - Archivos estáticos de Next.js
-     * - favicon.ico, icon.svg y metadatos públicos
-     * - Rutas de API del backend (proxiadas por rewrites)
-     */
     '/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon|manifest.webmanifest|robots.txt|sitemap.xml|api/).*)',
   ],
 }

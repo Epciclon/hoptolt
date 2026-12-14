@@ -1,17 +1,11 @@
 ﻿import api from '@/lib/api';
 import { ReportFilterParams, REPORT_MODULES } from '../types/reports.types';
 
-// ─── Helper: Complexity extracted from getReportPreview ──────────────────────
-
 interface ReproStatusInfo {
   reproStatus: string;
   includesParcial: boolean;
 }
 
-/**
- * Builds query params and derives reproduction-specific status metadata.
- * Complexity: ~5 (well under the 15 limit).
- */
 function buildQueryParams(params: ReportFilterParams): { queryParams: URLSearchParams; reproInfo: ReproStatusInfo } {
   const { module, startDate, endDate, races, status, profileId, cageType } = params;
 
@@ -48,7 +42,6 @@ function buildQueryParams(params: ReportFilterParams): { queryParams: URLSearchP
   return { queryParams, reproInfo: { reproStatus, includesParcial } };
 }
 
-/** Maps a module id to the response property key that holds the records array. */
 function extractData(module: string, data: Record<string, any>): any[] | null {
   switch (module) {
     case 'feeding': return data.feedings || [];
@@ -56,15 +49,10 @@ function extractData(module: string, data: Record<string, any>): any[] | null {
     case 'deworming': return data.dewormings || [];
     case 'cleaning': return data.cleanings || [];
     case 'mortality': return data.mortalities || [];
-    default: return null; // 'reproduction' handled separately
+    default: return null;
   }
 }
 
-/**
- * Fetches kit mortalities and maps them into reproduction-shaped records
- * so they can be merged with reproduction results as 'parcial' status rows.
- * Complexity: ~4.
- */
 async function fetchPartialMortalities(queryParams: URLSearchParams, reproductions: any[]): Promise<any[]> {
   const mortParams = new URLSearchParams(queryParams.toString());
   mortParams.set('isKits', 'true');
@@ -106,10 +94,7 @@ async function fetchPartialMortalities(queryParams: URLSearchParams, reproductio
   }
 }
 
-// ─── Service ─────────────────────────────────────────────────────────────────
-
 export const reportsService = {
-  /** Complexity: ~4 — orchestration only, all logic delegated to helpers. */
   async getReportPreview(params: ReportFilterParams): Promise<any[]> {
     const moduleConfig = REPORT_MODULES.find(m => m.id === params.module);
     if (!moduleConfig) throw new Error('Módulo no válido');
@@ -122,7 +107,6 @@ export const reportsService = {
     const simple = extractData(params.module, data);
     if (simple !== null) return simple;
 
-    // Reproduction module — may need to merge partial (kit) mortalities
     let reproductions: any[] = data.reproductions || [];
     const { reproStatus, includesParcial } = reproInfo;
     const needsPartials = !reproStatus || reproStatus === 'parcial' || reproStatus === 'todas' || includesParcial;

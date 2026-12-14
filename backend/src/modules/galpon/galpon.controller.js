@@ -21,7 +21,6 @@ exports.getAllGalpones = catchAsync(async (req, res) => {
     const page = Number.parseInt(req.query.page) || 1;
     const limit = Number.parseInt(req.query.limit) || 12;
     const result = await galponService.getAllGalpones(req.user.id, page, limit);
-    // Cada item ya tiene memberRole adjunto
     res.status(200).json({
         success: true,
         galpones: result.data.map(g => ({ ...toGalponDTO(g), memberRole: g.memberRole })),
@@ -57,7 +56,7 @@ exports.setActiveGalpon = catchAsync(async (req, res) => {
 exports.getGalponStats = catchAsync(async (req, res) => {
     const galponId = Number.parseInt(req.params.id);
     const stats = await galponService.getGalponStats(galponId);
-    
+
     res.status(200).json({
         success: true,
         stats

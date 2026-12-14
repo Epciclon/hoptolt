@@ -5,7 +5,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { rabbitService, type GetRabbitsParams } from '../services/rabbit.service';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
 
-
 export function useRabbits(initialParams?: GetRabbitsParams) {
   const queryClient = useQueryClient();
 
@@ -17,7 +16,6 @@ export function useRabbits(initialParams?: GetRabbitsParams) {
   const [purpose, setPurpose] = useState(initialParams?.purpose || '');
   const debouncedSearch = useDebouncedValue(search, 300);
 
-  // Query: Fetch Rabbits
   const {
     data,
     isLoading: loading,
@@ -29,7 +27,6 @@ export function useRabbits(initialParams?: GetRabbitsParams) {
     placeholderData: (previousData) => previousData,
   });
 
-  // Mutation: Delete Rabbit
   const deleteRabbitMutation = useMutation({
     mutationFn: (id: number) => rabbitService.delete(id),
     onSuccess: () => {

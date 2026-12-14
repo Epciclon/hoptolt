@@ -29,7 +29,6 @@ export const raceService = {
   },
 
   async getByName(name: string): Promise<Race> {
-    // Si el backend no tiene endpoint por nombre, buscamos en todos.
     const { data } = await api.get<{ success: boolean; races: Race[] }>('/races');
     const race = data.races.find(r => r.name === name);
     if (!race) throw new Error('Raza no encontrada');

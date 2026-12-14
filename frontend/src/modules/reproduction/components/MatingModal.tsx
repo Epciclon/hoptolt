@@ -109,11 +109,11 @@ export function MatingModal({ male, onClose, onSuccess }: Readonly<MatingModalPr
         </div>
       );
     }
-    
+
     if (females.length === 0) {
       return (
-        <Alert 
-          variant="warning" 
+        <Alert
+          variant="warning"
           message={`No se encontraron hembras receptivas de raza ${male.race} con jaula asignada y edad mayor a 4 meses.`}
           className="my-4"
         />
@@ -156,7 +156,6 @@ export function MatingModal({ male, onClose, onSuccess }: Readonly<MatingModalPr
                 key={female.id}
                 className="border border-strong bg-card hover:border-primary-400 rounded-xl p-3.5 transition-all flex flex-col items-center text-center shadow-xs group"
               >
-                {/* Imagen / Avatar arriba */}
                 <div className="mb-2.5">
                   <RabbitAvatar
                     imageUrl={female.imageUrl}
@@ -169,7 +168,6 @@ export function MatingModal({ male, onClose, onSuccess }: Readonly<MatingModalPr
                   />
                 </div>
 
-                {/* Datos del conejo: Nombre primero, luego Código y Jaula */}
                 <div className="min-w-0 w-full mb-3 flex flex-col items-center">
                   <h5 className="font-bold text-main text-sm truncate max-w-full leading-tight">
                     {female.name ? female.name : female.code}
@@ -191,9 +189,8 @@ export function MatingModal({ male, onClose, onSuccess }: Readonly<MatingModalPr
                   </div>
                 </div>
 
-                {/* Botón Vincular abajo ocupando todo el ancho */}
-                <Button 
-                  variant="primary" 
+                <Button
+                  variant="primary"
                   size="sm"
                   icon={<HeartHandshake size={15} />}
                   loading={processingId === female.id}

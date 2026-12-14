@@ -75,7 +75,6 @@ export function ZoomableViewer({ children }: Readonly<ZoomableViewerProps>) {
 
   return (
     <div className="relative w-full h-[520px] sm:h-[580px] border border-strong rounded-xl bg-theme-surface overflow-hidden flex flex-col select-none">
-      {/* Barra de herramientas compacta y responsiva */}
       <div className="absolute top-2 right-2 sm:top-4 sm:right-4 z-20 flex items-center gap-1 sm:gap-2 bg-card/95 backdrop-blur-sm p-1 sm:p-1.5 rounded-xl shadow-lg border border-strong">
         <Button
           variant="outline"
@@ -107,7 +106,6 @@ export function ZoomableViewer({ children }: Readonly<ZoomableViewerProps>) {
         />
       </div>
 
-      {/* Visor interactivo con Pointer Events para mouse y táctil */}
       <div
         className={`w-full h-full ${isDragging ? 'cursor-grabbing' : 'cursor-grab'} focus:outline-none touch-none`}
         ref={containerRef}
@@ -117,9 +115,9 @@ export function ZoomableViewer({ children }: Readonly<ZoomableViewerProps>) {
         onPointerCancel={handlePointerEnd}
         onWheel={handleWheel}
       >
-        <div 
+        <div
           className="origin-top transition-transform duration-75 ease-out flex justify-center pt-14 sm:pt-16 pb-20"
-          style={{ 
+          style={{
             transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
             width: '100%',
             height: '100%'

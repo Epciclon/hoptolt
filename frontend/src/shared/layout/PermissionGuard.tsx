@@ -24,7 +24,6 @@ export function PermissionGuard({ children, moduleName, requireOwner = false }: 
     );
   }
 
-  // Si requiere ser dueño y no lo es
   if (requireOwner && !isOwner) {
     return (
       <div className="p-4">
@@ -38,7 +37,6 @@ export function PermissionGuard({ children, moduleName, requireOwner = false }: 
     );
   }
 
-  // Si no es dueño y no tiene permiso de leer este módulo
   if (!isOwner && !hasPermission(moduleName)) {
     return (
       <div className="p-4">

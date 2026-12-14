@@ -9,10 +9,6 @@ const { recordWorkerChange } = require('../../common/helpers/audit.helper');
 const SENSITIVE_MODULES = new Set(['cages', 'races', 'rabbits', 'assignments', 'genealogy', 'reports']);
 
 class FarmMemberService {
-    /**
-     * Lista todos los trabajadores activos de un galpón.
-     * Solo puede hacerlo el propietario del galpón.
-     */
     async getWorkersByGalpon(galponId, requestingProfileId) {
         const [, members] = await Promise.all([
             this._assertOwner(galponId, requestingProfileId),
@@ -21,25 +17,14 @@ class FarmMemberService {
         return members.filter(m => m.role === 'worker');
     }
 
-    /**
-     * Lista TODOS los miembros de un galpón (incluyendo activos, inactivos y al propietario).
-     * Útil para reportes y auditoría histórica.
-     */
     async getAllMembersByGalpon(galponId) {
         return farmMemberRepository.findByGalponId(galponId, true);
     }
 
-    /**
-     * Retorna todos los galpones donde participa el usuario (como owner o worker).
-     */
     async getMembershipsForUser(profileId) {
         return farmMemberRepository.findByProfileId(profileId);
     }
 
-    /**
-     * Crea un FarmMember de tipo 'owner' cuando un usuario crea un galpón.
-     * Llamado internamente desde galpon.service al crear un galpón.
-     */
     async createOwnerMembership(profileId, galponId) {
         const existing = await farmMemberRepository.findMembership(profileId, galponId);
         if (existing) {
@@ -48,9 +33,6 @@ class FarmMemberService {
         return farmMemberRepository.create({ profileId, galponId, role: 'owner', status: 'active' });
     }
 
-    /**
-     * Crea un FarmMember de tipo 'worker' cuando se acepta una invitación.
-     */
     async createWorkerMembership(profileId, galponId) {
         const existing = await farmMemberRepository.findMembership(profileId, galponId);
         if (existing?.status === 'active') {
@@ -66,23 +48,15 @@ class FarmMemberService {
         return farmMemberRepository.create({ profileId, galponId, role: 'worker', status: 'active' });
     }
 
-    /**
-     * Obtiene un trabajador por ID con sus permisos y jaulas asignadas.
-     * Solo el propietario del galpón puede ver estos detalles.
-     */
     async getWorkerById(farmMemberId, requestingProfileId) {
         const member = await farmMemberRepository.findById(farmMemberId);
         if (!member) throw new AppError('Miembro no encontrado.', 404);
-        
+
         await this._assertOwner(member.galponId, requestingProfileId);
-        
+
         return member;
     }
 
-    /**
-     * Edita los datos de un trabajador (permisos y jaulas asignadas).
-     * Solo el propietario del galpón puede editar.
-     */
     async updateWorker(farmMemberId, data, requestingProfileId) {
         const member = await farmMemberRepository.findById(farmMemberId);
         if (!member) throw new AppError('Miembro no encontrado.', 404);
@@ -90,19 +64,16 @@ class FarmMemberService {
 
         await this._assertOwner(member.galponId, requestingProfileId);
 
-        // 1. Obtener estado anterior
         const oldCages = (member.assignedCages || []).map(c => c.cage.number);
         const oldModules = (member.permissions || [])
             .filter(p => p.canCreate || p.canRead || p.canUpdate || p.canDelete)
             .map(p => p.moduleName);
 
-        // Actualizar permisos si se proporcionan
         if (data.permissions !== undefined) {
             await farmMemberRepository.replacePermissions(farmMemberId, data.permissions);
         }
 
         let newCagesNums = oldCages;
-        // Actualizar jaulas si se proporcionan (solo jaulas con conejos asignados)
         if (data.cageIds !== undefined) {
             await this._validateOccupiedCages(data.cageIds, member.galponId);
             await farmMemberRepository.replaceWorkerCages(farmMemberId, data.cageIds);
@@ -115,17 +86,15 @@ class FarmMemberService {
             }
         }
 
-        const newModules = data.permissions !== undefined 
+        const newModules = data.permissions !== undefined
             ? data.permissions.filter(p => p.canCreate || p.canRead || p.canUpdate || p.canDelete).map(p => p.moduleName)
             : oldModules;
 
-        // Calcular diferencias
         const addedCages = newCagesNums.filter(c => !oldCages.includes(c));
         const removedCages = oldCages.filter(c => !newCagesNums.includes(c));
         const addedModules = newModules.filter(m => !oldModules.includes(m));
         const removedModules = oldModules.filter(m => !newModules.includes(m));
 
-        // Enviar notificaciones y sincronizar aviso de responsabilidad en paralelo
         await Promise.all([
             (addedCages.length > 0 || addedModules.length > 0 || removedCages.length > 0 || removedModules.length > 0)
                 ? this._sendUpdateNotifications(member, requestingProfileId, addedCages, addedModules, removedCages, removedModules)
@@ -142,7 +111,7 @@ class FarmMemberService {
             galponRepository.findById(member.galponId)
         ]);
         const ownerName = ownerProfile?.fullName?.trim() || ownerProfile?.username || 'El propietario';
-        
+
         const MODULE_NAMES = {
             feeding: 'alimentación', vaccination: 'vacunación', deworming: 'desparasitación',
             cleaning: 'limpieza', mortality: 'mortalidad', reproduction: 'reproducción y parto',
@@ -162,13 +131,13 @@ class FarmMemberService {
             } else if (addedCages.length > 1) {
                 parts.push(`las jaulas ${addedCages.join(', ')}`);
             }
-            
+
             if (addedBreedingModules.length === 1) {
                 parts.push(`el proceso de ${translate(addedBreedingModules[0])}`);
             } else if (addedBreedingModules.length > 1) {
                 parts.push(`los procesos de ${addedBreedingModules.map(translate).join(', ')}`);
             }
-            
+
             notifPromises.push(
                 notificationService.createNotification(member.profileId, {
                     type: 'info',
@@ -186,13 +155,13 @@ class FarmMemberService {
             } else if (removedCages.length > 1) {
                 parts.push(`las jaulas ${removedCages.join(', ')}`);
             }
-            
+
             if (removedModules.length === 1) {
                 parts.push(`el proceso de ${translate(removedModules[0])}`);
             } else if (removedModules.length > 1) {
                 parts.push(`los procesos de ${removedModules.map(translate).join(', ')}`);
             }
-            
+
             notifPromises.push(
                 notificationService.createNotification(member.profileId, {
                     type: 'info',
@@ -208,10 +177,6 @@ class FarmMemberService {
         }
     }
 
-    /**
-     * Desvincula a un trabajador de un galpón (su cuenta permanece activa).
-     * Solo el propietario puede hacer esto.
-     */
     async removeWorker(farmMemberId, requestingProfileId) {
         const member = await farmMemberRepository.findById(farmMemberId);
         if (!member) throw new AppError('Miembro no encontrado.', 404);
@@ -272,9 +237,6 @@ class FarmMemberService {
         });
     }
 
-    /**
-     * Sincroniza el aviso de responsabilidad para trabajadores con permisos sensibles.
-     */
     async _syncContractNotification(member, requestingProfileId, addedModules = []) {
         const SENSITIVE_LABELS = {
             cages: 'jaulas',
@@ -461,12 +423,9 @@ class FarmMemberService {
         }
     }
 
-    /**
-     * Consulta el registro de control de cambios del galpón (solo propietario).
-     */
     async getAuditLogsByGalpon(galponId, requestingProfileId, filters = {}, page = 1, limit = 20) {
         await this._assertOwner(galponId, requestingProfileId);
-        
+
         const cleanGalponId = String(galponId).replace(/'/g, '');
         const andClauses = [
             Sequelize.literal(`("AuditLog"."details"->>'galponId') = '${cleanGalponId}'`)
@@ -535,9 +494,6 @@ class FarmMemberService {
         };
     }
 
-    /**
-     * Registra auditoría cuando un trabajador genera o consulta un reporte.
-     */
     async logReportAudit(galponId, profileId, { moduleName, moduleLabel, startDate, endDate, format }) {
         const isDownload = format === 'pdf' || format === 'excel' || format === 'csv';
         const action = isDownload ? 'descargar' : 'consultar';
@@ -600,8 +556,6 @@ class FarmMemberService {
         return { success: true };
     }
 
-    // ── Helpers ────────────────────────────────────────────────────────────────
-
     async _assertOwner(galponId, profileId) {
         const membership = await farmMemberRepository.findMembership(profileId, galponId);
         if (membership?.role !== 'owner' || membership?.status !== 'active') {
@@ -611,14 +565,14 @@ class FarmMemberService {
 
     async _validateOccupiedCages(cageIds, galponId) {
         if (!cageIds || cageIds.length === 0) return;
-        
+
         await Promise.all(cageIds.map(async (cageId) => {
             const [cage, rabbitCount] = await Promise.all([
                 Cage.findOne({ where: { id: cageId, galponId } }),
                 Assignment.count({ where: { cageId, status: 'asignado' } })
             ]);
             if (!cage) throw new AppError(`La jaula ${cageId} no pertenece a este galpón.`, 400);
-            
+
             if (rabbitCount === 0) {
                 throw new AppError(`La jaula ${cage.number} no tiene conejos asignados. Solo se pueden asignar jaulas ocupadas.`, 400);
             }

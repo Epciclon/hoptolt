@@ -13,7 +13,6 @@ export default function ActiveSessionPage() {
   const isBusy = activeAction !== null;
 
   useEffect(() => {
-    // If we loaded the auth state and there's no user, fallback to login
     if (!loading && !user && !isBusy) {
       router.replace('/login');
     }

@@ -10,7 +10,7 @@ class VaccinationService {
 
     _validateSingleVaccination(rabbitId, params, vaccinationErrors) {
         const { rabbitMap, assignmentSet, lactatingSet, prevVacMap, vaccinePeriodMap, vaccines, galponId, currentDate } = params;
-        
+
         const rabbit = rabbitMap.get(rabbitId);
         if (!rabbit) {
             vaccinationErrors.push(`El conejo con ID ${rabbitId} no existe.`);
@@ -31,7 +31,7 @@ class VaccinationService {
         }
 
         const rabbitVaccinations = prevVacMap.get(rabbitId) || [];
-        
+
         for (const vaccine of vaccines) {
             const period = vaccinePeriodMap.get(vaccine);
             if (!period) {
@@ -43,7 +43,7 @@ class VaccinationService {
             if (lastVac) {
                 const lastDate = new Date(lastVac.vaccinationDate);
                 const daysSinceLast = Math.floor((currentDate - lastDate) / (1000 * 60 * 60 * 24));
-                
+
                 if (daysSinceLast < period) {
                     const daysRemaining = period - daysSinceLast;
                     vaccinationErrors.push(
@@ -72,7 +72,6 @@ class VaccinationService {
         const { Op } = require('sequelize');
         const { Rabbit, Assignment, Reproduction, Vaccination } = require('../../domain/models');
 
-        // Precarga masiva concurrente en un solo bloque paralelo
         const [membership, galpon, rabbits, assignments, lactatingReps, previousVaccinations] = await Promise.all([
             FarmMember.findOne({
                 where: { profileId, galponId, status: 'active' }
@@ -81,7 +80,7 @@ class VaccinationService {
             Rabbit.findAll({ where: { id: { [Op.in]: rabbitIds } } }),
             Assignment.findAll({ where: { rabbitId: { [Op.in]: rabbitIds }, status: 'asignado' } }),
             Reproduction.findAll({ where: { femaleId: { [Op.in]: rabbitIds }, status: 'lactancia' } }),
-            Vaccination.findAll({ 
+            Vaccination.findAll({
                 where: { rabbitId: { [Op.in]: rabbitIds } },
                 order: [['vaccinationDate', 'DESC']]
             })
@@ -107,7 +106,7 @@ class VaccinationService {
 
         const lactatingSet = new Set(lactatingReps.map(r => r.femaleId));
 
-        const prevVacMap = new Map(); // rabbitId -> array of vaccinations
+        const prevVacMap = new Map();
         previousVaccinations.forEach(v => {
             if (!prevVacMap.has(v.rabbitId)) prevVacMap.set(v.rabbitId, []);
             prevVacMap.get(v.rabbitId).push(v);

@@ -1,11 +1,6 @@
 const { FarmMember, Profile, Galpon, WorkerPermission, WorkerCage, Cage } = require('../../domain/models');
 
 class FarmMemberRepository {
-    /**
-     * Busca todos los miembros de un galpón con sus perfiles.
-     * @param {number} galponId
-     * @param {boolean} includeInactive - Si es true, incluye miembros inactivos (para auditoría e informes)
-     */
     async findByGalponId(galponId, includeInactive = false) {
         const where = { galponId };
         if (!includeInactive) {
@@ -24,9 +19,6 @@ class FarmMemberRepository {
         });
     }
 
-    /**
-     * Busca todos los galpones donde participa un usuario.
-     */
     async findByProfileId(profileId) {
         return FarmMember.findAll({
             where: { profileId, status: 'active' },
@@ -73,7 +65,6 @@ class FarmMemberRepository {
         return member.update({ status: 'inactive' });
     }
 
-    // Permisos
     async replacePermissions(farmMemberId, permissions) {
         await WorkerPermission.destroy({ where: { farmMemberId } });
         if (permissions && permissions.length > 0) {
@@ -83,7 +74,6 @@ class FarmMemberRepository {
         return [];
     }
 
-    // Jaulas asignadas al trabajador
     async replaceWorkerCages(farmMemberId, cageIds) {
         await WorkerCage.destroy({ where: { farmMemberId } });
         if (cageIds && cageIds.length > 0) {

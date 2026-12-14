@@ -11,7 +11,6 @@ interface RabbitMedicalOverviewProps {
 }
 
 export function RabbitMedicalOverview({ rabbit }: Readonly<RabbitMedicalOverviewProps>) {
-  // Consultamos sin cargar la lista de jaulas asignadas cuando solo mostramos el resumen médico
   const { dewormings, dewormingPeriod, loading: loadingDeworm } = useDeworming({ includeAssignedRabbits: false });
   const { vaccinations, galponVaccines, loading: loadingVac } = useVaccination({ includeAssignedRabbits: false });
 
@@ -35,12 +34,10 @@ export function RabbitMedicalOverview({ rabbit }: Readonly<RabbitMedicalOverview
       nextDewormDate = nextDate;
     }
 
-    // 2. Calcular Próximas Vacunaciones (todas las del conejo)
     const myVaccinations = vaccinations.filter(v => v.rabbitId === rabbit.id);
-    
-    // Diccionario para guardar la última fecha de aplicación de cada vacuna
+
     const latestVaccinesMap = new Map<string, { lastDate: Date; rawName: string }>();
-    
+
     for (const record of myVaccinations) {
       const recordDate = new Date(record.vaccinationDate);
       for (const vName of record.vaccines) {
@@ -56,10 +53,9 @@ export function RabbitMedicalOverview({ rabbit }: Readonly<RabbitMedicalOverview
     const nextVaccinationsList: { name: string, originalName: string, nextDate: Date | null, diffDays: number | null }[] = [];
 
     for (const [normalizedName, { lastDate, rawName }] of latestVaccinesMap.entries()) {
-      // Find case-insensitive match in galponVaccines
       const vConfig = galponVaccines.find(gv => gv.name.trim().toLowerCase() === normalizedName);
       const originalName = vConfig ? vConfig.name : rawName;
-      
+
       if (!vConfig) {
         nextVaccinationsList.push({ name: normalizedName, originalName, nextDate: null, diffDays: null });
         continue;

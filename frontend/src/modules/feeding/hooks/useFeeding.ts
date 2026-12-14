@@ -11,7 +11,6 @@ export function useFeeding(filters?: { profileId?: string; date?: string }) {
   const queryClient = useQueryClient();
   const { activeGalpon } = useActiveGalpon();
 
-  // Query: Fetch Feedings
   const {
     data: feedings = [],
     isLoading: loadingFeedings,
@@ -33,7 +32,6 @@ export function useFeeding(filters?: { profileId?: string; date?: string }) {
     enabled: !!activeGalpon,
   });
 
-  // Query: Fetch Assigned Rabbits
   const {
     data: assignedRabbits = [],
     isLoading: loadingRabbits,
@@ -47,7 +45,6 @@ export function useFeeding(filters?: { profileId?: string; date?: string }) {
     enabled: !!activeGalpon,
   });
 
-  // Query: Fetch Food Types
   const {
     data: foodTypes = [],
     isLoading: loadingFoodTypes,
@@ -60,7 +57,6 @@ export function useFeeding(filters?: { profileId?: string; date?: string }) {
     enabled: !!activeGalpon,
   });
 
-  // Query: Fetch Assigned Cages
   const {
     data: assignedCageIds = [],
     isLoading: loadingCages,
@@ -91,15 +87,12 @@ export function useFeeding(filters?: { profileId?: string; date?: string }) {
   }
   const error = errorStr;
 
-  // Mutation: Create Feeding
   const createFeedingMutation = useMutation({
     mutationFn: (payload: { cageIds: number[]; foodTypes: string[]; justification?: string; shift?: 'mañana' | 'tarde' }) => feedingService.create(payload),
     onSuccess: (newFeedings) => {
-      // Optimizamos la actualización en caché para que la barra de progreso reaccione al instante
       queryClient.setQueryData(['feedings', activeGalpon?.id], (old: any[] = []) => {
         return [...newFeedings, ...old];
       });
-      // También invalidamos para garantizar sincronización
       queryClient.invalidateQueries({ queryKey: ['feedings'] });
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
     },
@@ -113,13 +106,13 @@ export function useFeeding(filters?: { profileId?: string; date?: string }) {
     ? assignedRabbits.filter((rabbit: AssignedRabbit) => rabbit.cageId && assignedCageIds.includes(rabbit.cageId))
     : assignedRabbits;
 
-  return { 
-    feedings, 
-    assignedRabbits: filteredAssignedRabbits, 
-    foodTypes, 
-    loading, 
-    error, 
-    fetchFeedings, 
-    createFeeding 
+  return {
+    feedings,
+    assignedRabbits: filteredAssignedRabbits,
+    foodTypes,
+    loading,
+    error,
+    fetchFeedings,
+    createFeeding
   };
 }

@@ -7,7 +7,7 @@ const { requirePermission } = require('../../common/middlewares/authorization.mi
 const { authenticate } = require('../../common/middlewares/auth.middleware');
 const { tenantFilter } = require('../../common/middlewares/tenant.middleware');
 
-router.use('/rabbits', authenticate, tenantFilter); // Protect all routes in this router
+router.use('/rabbits', authenticate, tenantFilter);
 
 router.post('/rabbits', requirePermission('rabbits', 'canCreate'), galponContext, validateCreateRabbit, rabbitController.registerRabbit);
 router.get('/rabbits', requirePermission('rabbits', 'canRead'), galponContext, rabbitController.getAllRabbits);

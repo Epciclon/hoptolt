@@ -15,7 +15,7 @@ export interface WorkerCage {
   id: number;
   farmMemberId: number;
   cageId: number;
-  cage?: any; // Para mantenerlo simple, luego se tipará mejor
+  cage?: any;
 }
 
 export interface FarmMember {

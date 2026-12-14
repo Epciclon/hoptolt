@@ -240,7 +240,6 @@ class NotificationService {
                 this._getNotifiedIds(profileId, 'info', 'maturity')
             ]);
 
-            // Filter rabbits that are >= 4 months old
             const today = new Date();
             const maturityMs = 4 * 30.44 * 24 * 60 * 60 * 1000;
             const matureAssignments = assignments.filter(a => {
@@ -255,7 +254,6 @@ class NotificationService {
                 return;
             }
 
-            // Only notify for those in the user's galpones/access
             const [memberships, ownedGalpones] = await Promise.all([
                 FarmMember.findAll({ where: { profileId, status: 'active' } }),
                 Galpon.findAll({ where: { profileId } })
@@ -1048,7 +1046,7 @@ class NotificationService {
     async _runAllChecks(profileId, options = {}) {
         const now = Date.now();
         const lastCheck = lastChecksTimestamp.get(profileId) || 0;
-        const CHECK_THROTTLE_MS = 2 * 60 * 1000; // 2 minutos de throttle para evitar saturar la base de datos
+        const CHECK_THROTTLE_MS = 2 * 60 * 1000;
 
         if (!options.freshSession && !options.force && (now - lastCheck < CHECK_THROTTLE_MS)) {
             return;

@@ -6,7 +6,7 @@ const { galponContext } = require('../../common/middlewares/galponContext');
 const { requirePermission } = require('../../common/middlewares/authorization.middleware');
 const { authenticate } = require('../../common/middlewares/auth.middleware');
 
-router.use('/mortalities', authenticate); // Protect all routes in this router
+router.use('/mortalities', authenticate);
 
 router.post('/mortalities', requirePermission('mortality', 'canCreate'), galponContext, validateCreateMortality, mortalityController.registerMortality);
 router.get('/mortalities', requirePermission('mortality', 'canRead'), galponContext, mortalityController.getMortalities);

@@ -89,15 +89,11 @@ async function updateOrCreateAuditNotification({
     });
 }
 
-/**
- * Registra un movimiento realizado por un trabajador en módulos sensibles de un galpón.
- * Si el usuario es propietario del galpón, no se registra para no saturar con acciones propias.
- */
 async function recordWorkerChange({
     galponId,
     profileId,
-    action, // 'crear' | 'modificar' | 'eliminar' | 'consultar'
-    entity, // 'cages' | 'races' | 'rabbits' | 'assignments' | 'genealogy' | 'reports'
+    action,
+    entity,
     entityId,
     itemName,
     summary,
@@ -107,12 +103,10 @@ async function recordWorkerChange({
     try {
         if (!galponId || !profileId) return;
 
-        // Comprobar membresía activa en el galpón
         const membership = await FarmMember.findOne({
             where: { galponId, profileId, status: 'active' }
         });
 
-        // Solo se auditan las acciones hechas por trabajadores delegados
         if (!membership || membership.role !== 'worker') {
             return;
         }
@@ -159,7 +153,6 @@ async function recordWorkerChange({
             const todayEnd = new Date();
             todayEnd.setHours(23, 59, 59, 999);
 
-            // Consultar en paralelo los movimientos de hoy y la notificación existente
             const [todayLogs, existingNotification] = await Promise.all([
                 AuditLog.findAll({
                     where: {
@@ -181,7 +174,6 @@ async function recordWorkerChange({
                 })
             ]);
 
-            // Agrupar conteo de cambios por módulo
             const modulesMap = {};
             for (const log of todayLogs) {
                 const ent = log.entity || 'general';
@@ -223,10 +215,6 @@ async function recordWorkerChange({
     }
 }
 
-/**
- * Registra un movimiento o proceso automático ejecutado por HopTolt en un galpón.
- * No requiere profileId humano porque es ejecutado automáticamente por el sistema.
- */
 async function recordSystemChange({
     galponId,
     action,
@@ -269,4 +257,3 @@ module.exports = {
     recordWorkerChange,
     recordSystemChange
 };
-

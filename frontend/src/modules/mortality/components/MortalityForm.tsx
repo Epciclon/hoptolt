@@ -17,10 +17,8 @@ export function MortalityForm({ selectedRabbits, onSuccess, onCancel }: Readonly
   const { showToast } = useToast();
   const [submitting, setSubmitting] = useState(false);
 
-  // Modal control states
   const [isCustomCauseModalOpen, setIsCustomCauseModalOpen] = useState(false);
 
-  // Form states
   const [deathDate, setDeathDate] = useState(() => {
     const today = new Date();
     const offset = today.getTimezoneOffset();
@@ -28,7 +26,6 @@ export function MortalityForm({ selectedRabbits, onSuccess, onCancel }: Readonly
     return localToday.toISOString().split('T')[0];
   });
 
-  // Search & Select states for Cause dropdown (starts empty as requested)
   const [cause, setCause] = useState('');
   const [prevCause, setPrevCause] = useState('');
   const [causeSearch, setCauseSearch] = useState('');
@@ -40,7 +37,6 @@ export function MortalityForm({ selectedRabbits, onSuccess, onCancel }: Readonly
   const causeDropdownRef = useRef<HTMLDivElement>(null);
   const causeMenuRef = useRef<HTMLDivElement>(null);
 
-  // Click outside to close cause search dropdown
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
@@ -87,7 +83,6 @@ export function MortalityForm({ selectedRabbits, onSuccess, onCancel }: Readonly
       return;
     }
 
-    // Date validation
     const today = new Date();
     today.setHours(23, 59, 59, 999);
     const selectedDateObj = new Date(deathDate + 'T00:00:00');
@@ -118,7 +113,6 @@ export function MortalityForm({ selectedRabbits, onSuccess, onCancel }: Readonly
     }
   };
 
-  // Cause options
   const baseCauseOptions = [
     { value: 'enfermedad', label: 'Enfermedad' },
     { value: 'accidente', label: 'Accidente' },
@@ -132,7 +126,7 @@ export function MortalityForm({ selectedRabbits, onSuccess, onCancel }: Readonly
   if (customCause && !baseCauseOptions.some(opt => opt.value === customCause)) {
     causeOptions.splice(-1, 0, {
       value: customCause,
-      label: customCause // Show only the cause name directly as typed, e.g., "Gripe"
+      label: customCause
     });
   }
 
@@ -142,7 +136,6 @@ export function MortalityForm({ selectedRabbits, onSuccess, onCancel }: Readonly
 
   return (
     <form onSubmit={handleFormSubmit} className="space-y-4">
-      {/* Listado de conejos con contenedor gris blanquecino y badges en azul */}
       <div className="bg-theme-surface border border-strong p-3 rounded-lg">
         <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-2">
           Conejos a dar de baja:
@@ -178,7 +171,6 @@ export function MortalityForm({ selectedRabbits, onSuccess, onCancel }: Readonly
           required
         />
 
-        {/* Selector de Causa Search & Select */}
         <div className="relative flex flex-col gap-1.5" ref={causeDropdownRef}>
           <label htmlFor="causeInput" className="text-sm font-medium text-main">
             Causa <span className="text-muted ml-0.5">*</span>
@@ -230,7 +222,6 @@ export function MortalityForm({ selectedRabbits, onSuccess, onCancel }: Readonly
         </div>
       </div>
 
-      {/* Observaciones obligatorias */}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="observationsInput" className="text-sm font-medium text-main">
           Observaciones - ¿Qué pasó? <span className="text-muted ml-0.5">*</span>
@@ -268,7 +259,6 @@ export function MortalityForm({ selectedRabbits, onSuccess, onCancel }: Readonly
         </Button>
       </div>
 
-      {/* Segundo Modal: Especificar Causa de Muerte */}
       <Dialog
         open={isCustomCauseModalOpen}
         onClose={handleCancelCustomCause}

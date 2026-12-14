@@ -5,7 +5,6 @@ const { validateCreateGalpon, validateEditGalpon } = require('./galpon.validator
 const { authenticate } = require('../../common/middlewares/auth.middleware');
 const { tenantFilter } = require('../../common/middlewares/tenant.middleware');
 
-// Todas las rutas de galpón requieren autenticación y tenant filter
 router.use('/galpones', authenticate, tenantFilter);
 
 router.post('/galpones',               validateCreateGalpon, galponController.registerGalpon);

@@ -179,7 +179,6 @@ function IncidentFloatingPreviewCard({
 }: Readonly<IncidentFloatingPreviewCardProps>) {
   return (
     <div className="fixed bottom-20 sm:bottom-24 inset-x-3 sm:inset-x-auto sm:right-6 sm:w-96 sm:max-w-sm bg-card border border-teal-400 dark:border-teal-700/80 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-3 duration-300 z-50">
-      {/* Header de la Previa */}
       <div className="px-3.5 py-2.5 bg-gradient-to-r from-teal-700 via-teal-600 to-primary-700 text-white flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-2 min-w-0">
           <span className="w-2 h-2 rounded-full bg-emerald-300 animate-ping shrink-0" />
@@ -198,7 +197,6 @@ function IncidentFloatingPreviewCard({
         </button>
       </div>
 
-      {/* Contenido interactivo de la Previa */}
       <div className="relative p-3.5 bg-teal-50/40 dark:bg-teal-950/20 hover:bg-theme-surface transition-colors block text-left">
         <button
           type="button"
@@ -696,10 +694,9 @@ function buildIncidentStateMap(incidents: Incident[]) {
 export function IncidentFloatingWidget() {
   const { user } = useAuthContext();
   const supabase = useMemo(() => createClient(), []);
-  
-  // Parámetros estables para evitar re-renderizados continuos
+
   const queryParams = useMemo(() => ({ limit: 25 }), []);
-  
+
   const {
     incidents,
     counts,
@@ -722,7 +719,6 @@ export function IncidentFloatingWidget() {
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [incidentToDelete, setIncidentToDelete] = useState<number | null>(null);
 
-  // Previa Flotante Exclusiva para Novedades del Galpón
   const [activeIncidentPreview, setActiveIncidentPreview] = useState<Incident | null>(null);
   const previewTimerRef = useRef<NodeJS.Timeout | null>(null);
   const [previewIncidentsEnabled, setPreviewIncidentsEnabled] = useState(true);
@@ -754,13 +750,11 @@ export function IncidentFloatingWidget() {
     playIncidentSound();
   };
 
-  // Quick report state (solo para trabajador)
   const [quickTitle, setQuickTitle] = useState('');
   const [quickCategory, setQuickCategory] = useState('Dificultad en la Tarea');
   const [quickDescription, setQuickDescription] = useState('');
   const [quickError, setQuickError] = useState<string | null>(null);
 
-  // Sincronizar pestaña inicial según el rol
   useEffect(() => {
     if (isOwner && (activeTab === 'my-reports' || activeTab === 'report')) {
       setActiveTab('pending');
@@ -817,7 +811,6 @@ export function IncidentFloatingWidget() {
     handleOpenDetail(inc);
   };
 
-  // Escuchar evento global desde notificaciones para abrir el widget y detalle automáticamente
   useEffect(() => {
     const resolveAndOpenIncident = async (incidentId: number) => {
       const found = incidents.find((i) => i.id === incidentId);
@@ -851,7 +844,6 @@ export function IncidentFloatingWidget() {
     return () => window.removeEventListener('open-incident-widget', handleOpenIncident);
   }, [incidents, isOwner]);
 
-  // Si una novedad es eliminada mientras su modal o previa está abierta, cerrar inmediatamente
   useEffect(() => {
     const handleIncidentDeleted = (e: any) => {
       const deletedId = e.detail?.incidentId;
@@ -868,7 +860,6 @@ export function IncidentFloatingWidget() {
     return () => window.removeEventListener('incident-deleted', handleIncidentDeleted);
   }, [selectedIncident?.id, activeIncidentPreview?.id]);
 
-  // Escuchar en vivo nuevas novedades y respuestas mediante Supabase Realtime
   useEffect(() => {
     if (!user?.activeGalponId) return;
 
@@ -912,7 +903,6 @@ export function IncidentFloatingWidget() {
   const previousIncidentStateRef = useRef<Map<number, { hasResponse: boolean; workerRead: boolean; status: string }>>(new Map());
   const isInitialIncidentsLoadRef = useRef(true);
 
-  // Detección reactiva asíncrona ante la llegada de nuevas novedades o respuestas
   useEffect(() => {
     if (!incidents || incidents.length === 0 || !user?.id) return;
 
@@ -939,7 +929,6 @@ export function IncidentFloatingWidget() {
     previousIncidentStateRef.current = buildIncidentStateMap(incidents);
   }, [incidents, isOwner, user?.id, activeIncidentPreview?.id]);
 
-  // Previa de novedad o respuesta al iniciar sesión, esperando que terminen las notificaciones
   useEffect(() => {
     if (isOpen || !user?.id || !previewIncidentsEnabled || activeIncidentPreview) return;
 
@@ -967,7 +956,6 @@ export function IncidentFloatingWidget() {
     return () => clearTimeout(timer);
   }, [incidents, isOwner, isOpen, user?.id, activeIncidentPreview]);
 
-  // Ordenar siempre de la más nueva a la más antigua
   const sortedIncidents = useMemo(() => {
     return [...incidents].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() || b.id - a.id);
   }, [incidents]);
@@ -1015,7 +1003,6 @@ export function IncidentFloatingWidget() {
 
   return (
     <>
-      {/* Floating Action Button y Previa Flotante */}
       <div className="fixed bottom-4 right-3 sm:bottom-6 sm:right-6 z-30">
         {activeIncidentPreview && !isOpen && (
           <IncidentFloatingPreviewCard
@@ -1098,14 +1085,12 @@ export function IncidentFloatingWidget() {
         )}
       </div>
 
-      {/* Advanced Form Modal (Solo para Trabajador) */}
       <IncidentFormModal
         isOpen={formModalOpen}
         onClose={() => setFormModalOpen(false)}
         onSuccess={() => setActiveTab('my-reports')}
       />
 
-      {/* Detail & Response Modal */}
       <IncidentDetailModal
         incident={selectedIncident}
         isOpen={detailModalOpen}
@@ -1116,7 +1101,6 @@ export function IncidentFloatingWidget() {
         userRole={userRole}
       />
 
-      {/* Confirm Delete Dialog */}
       <ConfirmDialog
         open={incidentToDelete !== null}
         onClose={() => setIncidentToDelete(null)}

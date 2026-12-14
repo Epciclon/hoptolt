@@ -20,7 +20,7 @@ const getRemainingTime = (createdAt?: string) => {
   const now = Date.now();
   const elapsedHours = (now - created) / (1000 * 60 * 60);
   const remaining = 24 - elapsedHours;
-  
+
   if (remaining <= 0) return 'Transición inminente...';
   if (remaining < 1) {
     const minutes = Math.ceil(remaining * 60);
@@ -58,12 +58,10 @@ export function MontasView({ searchTerm, onSearchChange }: Readonly<MontasViewPr
   const { reproductions, fetchReproductions } = useReproduction({ status: 'monta', limit: 1000 });
   const onSuccess = fetchReproductions;
 
-  // Filtros
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
   const limit = 12;
 
-  // Modales
   const [selectedMale, setSelectedMale] = useState<MatingRabbit | null>(null);
   const [showMatingModal, setShowMatingModal] = useState(false);
   const [finishingReproduction, setFinishingReproduction] = useState<Reproduction | null>(null);
@@ -124,7 +122,6 @@ export function MontasView({ searchTerm, onSearchChange }: Readonly<MontasViewPr
     }
   };
 
-  // Combinar los machos con sus estados de monta actuales
   const malesWithStatus = allMales.map(male => {
     const activeMonta = activeMontas.find(r => r.maleId === male.id);
     return {
@@ -176,9 +173,9 @@ export function MontasView({ searchTerm, onSearchChange }: Readonly<MontasViewPr
     content = (
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
         {paginatedGroups.map(group => (
-          <CageGroupCard 
-            key={group.cageNumber} 
-            cageNumber={group.cageNumber} 
+          <CageGroupCard
+            key={group.cageNumber}
+            cageNumber={group.cageNumber}
             cageType={group.cageType}
             headerBadge={
               group.machos[0]?.isOccupied ? (
@@ -212,7 +209,7 @@ export function MontasView({ searchTerm, onSearchChange }: Readonly<MontasViewPr
             {macho.isOccupied && macho.activeMonta ? (
               <div className="mt-3 pt-3 border-t border-strong">
                 <p className="text-muted text-xs font-medium mb-2">Pareja actual</p>
-                
+
                 <div className="flex flex-col items-center gap-2 mb-2 min-w-0">
                   <div className="shrink-0 mb-1">
                     <RabbitAvatar
@@ -249,7 +246,7 @@ export function MontasView({ searchTerm, onSearchChange }: Readonly<MontasViewPr
                     </div>
                   </div>
                 </div>
-                
+
                 {(macho.activeMonta.femaleAge !== undefined || macho.activeMonta.femaleWeight !== undefined) && (
                   <div className="flex justify-between text-xs text-muted px-1 mt-1">
                     <span>{macho.activeMonta.femaleAge !== undefined ? <><span className="font-medium text-main">{macho.activeMonta.femaleAge}</span> meses</> : null}</span>
@@ -272,8 +269,8 @@ export function MontasView({ searchTerm, onSearchChange }: Readonly<MontasViewPr
                       return (
                         <div className="mt-4 flex flex-col gap-2">
                           {(canCreate || canUpdate) && (
-                            <Button 
-                              variant="primary" 
+                            <Button
+                              variant="primary"
                               className="w-full"
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -284,8 +281,8 @@ export function MontasView({ searchTerm, onSearchChange }: Readonly<MontasViewPr
                             </Button>
                           )}
                           {canDelete && (
-                            <Button 
-                              variant="danger" 
+                            <Button
+                              variant="danger"
                               className="w-full justify-center"
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -306,8 +303,8 @@ export function MontasView({ searchTerm, onSearchChange }: Readonly<MontasViewPr
                   }
                   if (canCreate) {
                     return (
-                      <Button 
-                        variant="primary" 
+                      <Button
+                        variant="primary"
                         className="w-full"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -389,7 +386,7 @@ export function MontasView({ searchTerm, onSearchChange }: Readonly<MontasViewPr
       />
 
       {showMatingModal && selectedMale && (
-        <MatingModal 
+        <MatingModal
           male={selectedMale}
           onClose={() => {
             setShowMatingModal(false);

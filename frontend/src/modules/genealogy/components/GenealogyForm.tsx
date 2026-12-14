@@ -35,7 +35,7 @@ export function GenealogyForm({ onSuccess, onCancel, rabbitId }: Readonly<Geneal
     queryFn: () => rabbitService.getAll({ limit: 1000 }).then(res => res.rabbits),
     staleTime: 5 * 60 * 1000,
   });
-  
+
   const { data: fathersData, isLoading: loadingFathers } = useQuery({
     queryKey: ['rabbits', 'potentialFathers'],
     queryFn: () => rabbitService.getPotentialFathers(),
@@ -60,7 +60,6 @@ export function GenealogyForm({ onSuccess, onCancel, rabbitId }: Readonly<Geneal
   const loading = loadingRabbits || loadingFathers || loadingMothers || loadingGenealogy;
   const editData = existingGenealogy;
 
-  // Search states
   const [rabbitSearch, setRabbitSearch] = useState('');
   const [fatherSearch, setFatherSearch] = useState('');
   const [motherSearch, setMotherSearch] = useState('');
@@ -68,7 +67,6 @@ export function GenealogyForm({ onSuccess, onCancel, rabbitId }: Readonly<Geneal
   const [showFatherDropdown, setShowFatherDropdown] = useState(false);
   const [showMotherDropdown, setShowMotherDropdown] = useState(false);
 
-  // Selected rabbits
   const [selectedRabbit, setSelectedRabbit] = useState<Rabbit | null>(null);
   const [selectedFather, setSelectedFather] = useState<Rabbit | null>(null);
   const [selectedMother, setSelectedMother] = useState<Rabbit | null>(null);
@@ -113,7 +111,7 @@ export function GenealogyForm({ onSuccess, onCancel, rabbitId }: Readonly<Geneal
       setSelectedRabbit(rabbit);
       setValue('rabbitId', rabbit.id);
     }
-    
+
     if (!existingGenealogy) return;
 
     if (existingGenealogy.fatherId) {
@@ -305,9 +303,9 @@ export function GenealogyForm({ onSuccess, onCancel, rabbitId }: Readonly<Geneal
             Conejo <span className="text-muted ml-0.5">*</span>
           </span>
           {selectedRabbit ? (
-            <RabbitSelectableCard 
-              rabbit={selectedRabbit} 
-              onRemove={!rabbitId && !editData ? () => { setSelectedRabbit(null); setValue('rabbitId', 0 as any); setRabbitSearch(''); } : undefined} 
+            <RabbitSelectableCard
+              rabbit={selectedRabbit}
+              onRemove={!rabbitId && !editData ? () => { setSelectedRabbit(null); setValue('rabbitId', 0 as any); setRabbitSearch(''); } : undefined}
             />
           ) : (
             <div className="relative" ref={rabbitDropdownRef}>
@@ -342,9 +340,9 @@ export function GenealogyForm({ onSuccess, onCancel, rabbitId }: Readonly<Geneal
         <div>
           <span className="block text-sm font-medium text-muted mb-2">Padre</span>
           {selectedFather ? (
-            <RabbitSelectableCard 
-              rabbit={selectedFather} 
-              onRemove={handleClearFather} 
+            <RabbitSelectableCard
+              rabbit={selectedFather}
+              onRemove={handleClearFather}
             />
           ) : (
             <div className="relative" ref={fatherDropdownRef}>
@@ -378,9 +376,9 @@ export function GenealogyForm({ onSuccess, onCancel, rabbitId }: Readonly<Geneal
         <div>
           <span className="block text-sm font-medium text-muted mb-2">Madre</span>
           {selectedMother ? (
-            <RabbitSelectableCard 
-              rabbit={selectedMother} 
-              onRemove={handleClearMother} 
+            <RabbitSelectableCard
+              rabbit={selectedMother}
+              onRemove={handleClearMother}
             />
           ) : (
             <div className="relative" ref={motherDropdownRef}>

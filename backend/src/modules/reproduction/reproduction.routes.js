@@ -6,7 +6,6 @@ const { galponContext } = require('../../common/middlewares/galponContext');
 const { requirePermission } = require('../../common/middlewares/authorization.middleware');
 const { authenticate } = require('../../common/middlewares/auth.middleware');
 
-// Protect all routes starting with these path prefixes in this router
 router.use('/reproductions', authenticate);
 router.use('/reproduction-females', authenticate);
 router.use('/reproduction-males', authenticate);

@@ -4,7 +4,6 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { reproductionService } from '../services/reproduction.service';
 
-
 export function useDashboardCalendar() {
   const [activeParams, setActiveParams] = useState<{ year: number; month: number; type: string } | null>(null);
   const prevTypeRef = useRef<string | null>(null);
@@ -15,7 +14,6 @@ export function useDashboardCalendar() {
     }
   }, [activeParams?.type]);
 
-  // Query: Fetch Calendar
   const {
     data: calendar = {} as Record<string, any[]>,
     isLoading: loading,
@@ -24,8 +22,6 @@ export function useDashboardCalendar() {
   } = useQuery({
     queryKey: ['dashboardCalendar', activeParams?.year, activeParams?.month, activeParams?.type],
     placeholderData: (prev, query) => {
-      // Only keep previous data if we are navigating months within the SAME tab type.
-      // If we switch tabs (types), we want to clear the calendar instantly.
       if (query && prevTypeRef.current === query.queryKey[3]) {
         return prev;
       }

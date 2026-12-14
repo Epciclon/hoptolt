@@ -1,10 +1,6 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../../infrastructure/database/connection');
 
-/**
- * Tabla puente entre un Profile (usuario) y un Galpon.
- * Define el rol del usuario dentro de ese galpón específico.
- */
 const FarmMember = sequelize.define('FarmMember', {
     id: {
         type: DataTypes.INTEGER,
@@ -21,7 +17,6 @@ const FarmMember = sequelize.define('FarmMember', {
         allowNull: false,
         references: { model: 'profiles', key: 'id' }
     },
-    // 'owner' = propietario del galpón, 'worker' = trabajador invitado
     role: {
         type: DataTypes.ENUM('owner', 'worker'),
         allowNull: false

@@ -487,7 +487,6 @@ export function NotificationIcon() {
   const [accepting, setAccepting] = useState<number | null>(null);
   const [rejecting, setRejecting] = useState<number | null>(null);
 
-  // Previa Flotante de Avisos y Novedades
   const [activeInfoPreview, setActiveInfoPreview] = useState<any>(null);
   const activeInfoRef = useRef<any>(null);
   const infoTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -555,7 +554,6 @@ export function NotificationIcon() {
     };
   }, []);
 
-  // Filtrado exclusivo de avisos generales y actividades
   const infoNotifications = notifications.filter(n => !isWarningNotification(n));
   const unreadInfos = infoNotifications.filter(n => !n.read);
   const unreadInfosCount = unreadCount !== undefined ? unreadCount : unreadInfos.length;
@@ -586,7 +584,6 @@ export function NotificationIcon() {
     };
   }, []);
 
-  // Previa Flotante Informativa con sonido de notificación
   useEffect(() => {
     if (isOpen || !previewNotificationsEnabled) {
       clearActiveInfoTimerAndPreview();
@@ -746,7 +743,6 @@ export function NotificationIcon() {
         />
       )}
 
-      {/* Popover de Notificaciones */}
       {isOpen && (
         <>
           <button

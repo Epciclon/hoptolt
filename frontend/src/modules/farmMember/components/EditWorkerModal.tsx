@@ -3,9 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { Dialog } from '@/shared/ui/Dialog';
 import { Button, Alert, Input, DropdownPortal } from '@/shared/ui';
-import { Sprout, Sparkles, ShieldCheck, Layers, Trash2 } from 'lucide-react';
+import { Sprout, Sparkles, ShieldCheck, Pencil, ShieldAlert, Layers, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { PermissionActionModal } from './PermissionActionModal';
 import { assignmentService } from '@/modules/assignments/services/assignment.service';
 import { farmMemberService } from '../services/farmMember.service';
 import type { FarmMember } from '../types/farmMember.types';
@@ -26,7 +25,6 @@ interface ModulePermissions {
   };
 }
 
-// Todos los permisos disponibles
 const ALL_PERMISSIONS = [
   'Alimentación',
   'Vacunación',
@@ -42,7 +40,13 @@ const ALL_PERMISSIONS = [
   'Genealogía'
 ];
 
-type PresetKey = 'crianza' | 'crianza_avanzada' | 'gestion_control' | 'acceso_total';
+type PresetKey =
+  | 'crianza'
+  | 'crianza_avanzada'
+  | 'gestion_control'
+  | 'edicion_registros'
+  | 'eliminacion_registros'
+  | 'acceso_total';
 
 interface PresetDefinition {
   key: PresetKey;
@@ -53,7 +57,6 @@ interface PresetDefinition {
   permissions: ModulePermissions;
 }
 
-// Plantillas predeterminadas de asignación rápida (ninguna incluye canDelete)
 const PRESET_TEMPLATES: Record<PresetKey, PresetDefinition> = {
   crianza: {
     key: 'crianza',
@@ -85,22 +88,50 @@ const PRESET_TEMPLATES: Record<PresetKey, PresetDefinition> = {
     key: 'gestion_control',
     name: 'Gestión y Control',
     badge: '6 módulos',
-    description: 'Módulos maestros y sensibles sin eliminación',
+    description: 'Módulos maestros y reportes sin edición ni eliminación',
     icon: ShieldCheck,
     permissions: {
       reportes: { canCreate: true, canRead: true, canUpdate: false, canDelete: false },
+      jaulas: { canCreate: true, canRead: true, canUpdate: false, canDelete: false },
+      razas: { canCreate: true, canRead: true, canUpdate: false, canDelete: false },
+      conejos: { canCreate: true, canRead: true, canUpdate: false, canDelete: false },
+      asignar: { canCreate: true, canRead: true, canUpdate: false, canDelete: false },
+      genealogia: { canCreate: true, canRead: true, canUpdate: false, canDelete: false },
+    },
+  },
+  edicion_registros: {
+    key: 'edicion_registros',
+    name: 'Edición de Registros',
+    badge: '5 módulos',
+    description: 'Permite editar jaulas, razas, conejos, genealogía y reproducción',
+    icon: Pencil,
+    permissions: {
       jaulas: { canCreate: true, canRead: true, canUpdate: true, canDelete: false },
       razas: { canCreate: true, canRead: true, canUpdate: true, canDelete: false },
       conejos: { canCreate: true, canRead: true, canUpdate: true, canDelete: false },
-      asignar: { canCreate: true, canRead: true, canUpdate: false, canDelete: false },
       genealogia: { canCreate: true, canRead: true, canUpdate: true, canDelete: false },
+      reproduccionyparto: { canCreate: true, canRead: true, canUpdate: true, canDelete: false },
+    },
+  },
+  eliminacion_registros: {
+    key: 'eliminacion_registros',
+    name: 'Eliminación de Registros',
+    badge: '5 módulos',
+    description: 'Permite eliminar o desasignar en jaulas, razas, conejos, asignación y reproducción',
+    icon: ShieldAlert,
+    permissions: {
+      jaulas: { canCreate: true, canRead: true, canUpdate: false, canDelete: true },
+      razas: { canCreate: true, canRead: true, canUpdate: false, canDelete: true },
+      conejos: { canCreate: true, canRead: true, canUpdate: false, canDelete: true },
+      reproduccionyparto: { canCreate: true, canRead: true, canUpdate: false, canDelete: true },
+      asignar: { canCreate: true, canRead: true, canUpdate: false, canDelete: true },
     },
   },
   acceso_total: {
     key: 'acceso_total',
     name: 'Acceso Total',
     badge: '12 módulos',
-    description: 'Todos los módulos activos sin eliminación',
+    description: 'Todos los módulos con creación, consulta y edición sin eliminación',
     icon: Layers,
     permissions: {
       alimentacion: { canCreate: true, canRead: true, canUpdate: false, canDelete: false },
@@ -119,7 +150,6 @@ const PRESET_TEMPLATES: Record<PresetKey, PresetDefinition> = {
   },
 };
 
-// Función para comparar si un conjunto de permisos coincide con una plantilla
 const arePermissionsEqual = (a: ModulePermissions, b: ModulePermissions): boolean => {
   const keysA = Object.keys(a);
   const keysB = Object.keys(b);
@@ -140,14 +170,12 @@ const arePermissionsEqual = (a: ModulePermissions, b: ModulePermissions): boolea
   return true;
 };
 
-// Función para normalizar el nombre del módulo (sin tildes, sin espacios)
 const normalizeModuleName = (name: string) => {
   return name.toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // Eliminar tildes
-    .replace(/\s/g, ''); // Eliminar espacios
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s/g, '');
 };
 
-// Mapeo de nombres en español a nombres en inglés para el backend
 const mapSpanishToEnglish = (spanishName: string): string => {
   const mapping: { [key: string]: string } = {
     'alimentacion': 'feeding',
@@ -165,12 +193,11 @@ const mapSpanishToEnglish = (spanishName: string): string => {
     'usuarios': 'farmMembers',
     'galpones': 'galpones'
   };
-  
+
   const normalized = normalizeModuleName(spanishName);
   return mapping[normalized] || normalized;
 };
 
-// Mapeo inverso de nombres en inglés a nombres en español normalizados para el frontend
 const mapEnglishToSpanish = (englishName: string): string => {
   const mapping: { [key: string]: string } = {
     'feeding': 'alimentacion',
@@ -186,21 +213,10 @@ const mapEnglishToSpanish = (englishName: string): string => {
     'assignments': 'asignar',
     'genealogy': 'genealogia'
   };
-  
+
   return mapping[englishName] || englishName;
 };
 
-// Permisos sensibles (requieren advertencia)
-const SENSITIVE_PERMISSIONS = new Set([
-  'Jaulas',
-  'Razas',
-  'Conejos',
-  'Asignar',
-  'Genealogía',
-  'Reportes'
-]);
-
-// Combinar permisos de múltiples plantillas activas sin otorgar nunca canDelete
 function mergePermissions(presetKeys: PresetKey[], baseline: ModulePermissions): ModulePermissions {
   if (presetKeys.length === 0) {
     return { ...baseline };
@@ -219,7 +235,7 @@ function mergePermissions(presetKeys: PresetKey[], baseline: ModulePermissions):
           canCreate: result[moduleKey].canCreate || perm.canCreate,
           canRead: result[moduleKey].canRead || perm.canRead,
           canUpdate: result[moduleKey].canUpdate || perm.canUpdate,
-          canDelete: false,
+          canDelete: result[moduleKey].canDelete || perm.canDelete,
         };
       }
     });
@@ -242,29 +258,38 @@ function parseWorkerPermissions(permissions: any[]): ModulePermissions {
   return perms;
 }
 
+function matchesPresetCandidate(perms: ModulePermissions, cand: PresetKey): boolean {
+  const candPerms = PRESET_TEMPLATES[cand].permissions;
+  return Object.keys(candPerms).every((mod) => {
+    const target = perms[mod];
+    const source = candPerms[mod];
+    if (!target) return false;
+    return (
+      (!source.canCreate || target.canCreate) &&
+      (!source.canRead || target.canRead) &&
+      (!source.canUpdate || target.canUpdate) &&
+      (!source.canDelete || target.canDelete)
+    );
+  });
+}
+
 function detectMatchingPresets(perms: ModulePermissions): PresetKey[] {
   if (arePermissionsEqual(perms, PRESET_TEMPLATES.acceso_total.permissions)) {
     return ['acceso_total'];
   }
-  const candidates: PresetKey[] = ['crianza', 'crianza_avanzada', 'gestion_control'];
-  const matching: PresetKey[] = [];
+  const totalWithDelete = mergePermissions(['acceso_total', 'eliminacion_registros'], {});
+  if (arePermissionsEqual(perms, totalWithDelete)) {
+    return ['acceso_total', 'eliminacion_registros'];
+  }
 
-  candidates.forEach((cand) => {
-    const candPerms = PRESET_TEMPLATES[cand].permissions;
-    const allModulesMatch = Object.keys(candPerms).every((mod) => {
-      const target = perms[mod];
-      const source = candPerms[mod];
-      if (!target) return false;
-      return (
-        (!source.canCreate || target.canCreate) &&
-        (!source.canRead || target.canRead) &&
-        (!source.canUpdate || target.canUpdate)
-      );
-    });
-    if (allModulesMatch) {
-      matching.push(cand);
-    }
-  });
+  const candidates: PresetKey[] = [
+    'crianza',
+    'crianza_avanzada',
+    'gestion_control',
+    'edicion_registros',
+    'eliminacion_registros',
+  ];
+  const matching = candidates.filter((cand) => matchesPresetCandidate(perms, cand));
 
   if (matching.length > 0) {
     const merged = mergePermissions(matching, {});
@@ -283,16 +308,9 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
   const [saving, setSaving] = useState(false);
   const [cageSearch, setCageSearch] = useState('');
   const [showCageDropdown, setShowCageDropdown] = useState(false);
-  const [sensitivePermissionSearch, setSensitivePermissionSearch] = useState('');
-  const [showSensitiveDropdown, setShowSensitiveDropdown] = useState(false);
-  const [showPermissionActionModal, setShowPermissionActionModal] = useState(false);
-  const [selectedAdvancedPermission, setSelectedAdvancedPermission] = useState<string | null>(null);
-  const [editingPermissions, setEditingPermissions] = useState<{ canCreate: boolean; canRead: boolean; canUpdate: boolean; canDelete: boolean } | null>(null);
-  
+
   const cageDropdownRef = useRef<HTMLDivElement>(null);
   const cageMenuRef = useRef<HTMLDivElement>(null);
-  const sensitiveDropdownRef = useRef<HTMLDivElement>(null);
-  const sensitiveMenuRef = useRef<HTMLDivElement>(null);
   const baselinePermissionsRef = useRef<ModulePermissions>({});
   const [selectedPresets, setSelectedPresets] = useState<PresetKey[]>([]);
 
@@ -300,26 +318,21 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
     let nextSelected: PresetKey[] = [];
 
     if (presetKey === 'acceso_total') {
-      // Si se presiona Acceso Total
+      const hasDeletePreset = selectedPresets.includes('eliminacion_registros');
       if (selectedPresets.includes('acceso_total')) {
-        // Si ya estaba activo, se deselecciona
-        nextSelected = [];
+        nextSelected = hasDeletePreset ? ['eliminacion_registros'] : [];
       } else {
-        // Solo Acceso Total elimina las selecciones de las otras 3 plantillas
-        nextSelected = ['acceso_total'];
+        nextSelected = hasDeletePreset ? ['acceso_total', 'eliminacion_registros'] : ['acceso_total'];
       }
+    } else if (presetKey === 'eliminacion_registros') {
+      nextSelected = selectedPresets.includes('eliminacion_registros')
+        ? selectedPresets.filter((k) => k !== 'eliminacion_registros')
+        : [...selectedPresets, 'eliminacion_registros'];
     } else {
-      // Es una de las otras 3: Crianza, Crianza Avanzada o Gestión y Control
-      // Si Acceso Total estaba activo, se deselecciona automáticamente
       const withoutTotal = selectedPresets.filter((k) => k !== 'acceso_total');
-
-      if (withoutTotal.includes(presetKey)) {
-        // Si ya estaba seleccionado, se deselecciona
-        nextSelected = withoutTotal.filter((k) => k !== presetKey);
-      } else {
-        // Se añade libremente, permitiendo combinar Crianza, Crianza Avanzada y Gestión y Control
-        nextSelected = [...withoutTotal, presetKey];
-      }
+      nextSelected = withoutTotal.includes(presetKey)
+        ? withoutTotal.filter((k) => k !== presetKey)
+        : [...withoutTotal, presetKey];
     }
 
     setSelectedPresets(nextSelected);
@@ -336,17 +349,14 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
     const loadWorkerData = async () => {
       if (open && worker) {
         try {
-          // Obtener datos actualizados del trabajador con permisos y jaulas
           const workerData = await farmMemberService.getWorkerById(worker.id);
-          
-          // Cargar permisos existentes del trabajador
+
           if (workerData.permissions && workerData.permissions.length > 0) {
             const perms = parseWorkerPermissions(workerData.permissions);
             setPermissions(perms);
             baselinePermissionsRef.current = perms;
             setSelectedPresets(detectMatchingPresets(perms));
           } else {
-            // Si no tiene permisos, agregar Alimentación por defecto
             const defaultPerms: ModulePermissions = {
               alimentacion: {
                 canCreate: true,
@@ -359,20 +369,18 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
             baselinePermissionsRef.current = defaultPerms;
             setSelectedPresets([]);
           }
-          
-          // Cargar jaulas asignadas
+
           if (workerData.assignedCages && workerData.assignedCages.length > 0) {
             setSelectedCages(workerData.assignedCages.map((wc: any) => wc.cageId));
           }
-          
-          // Cargar jaulas ocupadas (con conejos asignados)
+
           await loadOccupiedCages();
         } catch (error) {
           console.error('Error al cargar datos del trabajador:', error);
         }
       }
     };
-    
+
     void loadWorkerData();
   }, [open, worker]);
 
@@ -380,7 +388,6 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
     setLoadingCages(true);
     try {
       const assignedRabbits = await assignmentService.getAssignedRabbits();
-      // Extraer jaulas únicas que tienen conejos asignados
       const cagesMap = new Map();
       assignedRabbits.forEach((rabbit: any) => {
         if (rabbit.cageId && !cagesMap.has(rabbit.cageId)) {
@@ -402,7 +409,6 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
   const handleSave = async () => {
     setSaving(true);
     try {
-      // Convertir el objeto de permisos a un array que el backend espera
       const permissionsArray = Object.keys(permissions).map(moduleName => ({
         moduleName: mapSpanishToEnglish(moduleName),
         canCreate: permissions[moduleName].canCreate,
@@ -410,7 +416,7 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
         canUpdate: permissions[moduleName].canUpdate,
         canDelete: permissions[moduleName].canDelete,
       }));
-      
+
       await onSave({
         permissions: permissionsArray,
         cageIds: selectedCages,
@@ -435,38 +441,11 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
     setSelectedCages(selectedCages.filter(id => id !== cageId));
   };
 
-  const handleSensitivePermissionSelect = (permissionName: string) => {
-    setSelectedAdvancedPermission(permissionName);
-    setShowPermissionActionModal(true);
-    setSensitivePermissionSearch('');
-    setShowSensitiveDropdown(false);
-  };
-
-  const handlePermissionActionConfirm = (actionPermissions: { canCreate: boolean; canRead: boolean; canUpdate: boolean; canDelete: boolean }) => {
-    if (selectedAdvancedPermission) {
-      const moduleName = normalizeModuleName(selectedAdvancedPermission);
-      setPermissions({
-        ...permissions,
-        [moduleName]: actionPermissions,
-      });
-    }
-    setShowPermissionActionModal(false);
-    setSelectedAdvancedPermission(null);
-    setEditingPermissions(null);
-  };
-
-  const handleEditPermission = (moduleName: string, permissionName: string) => {
-    setSelectedAdvancedPermission(permissionName);
-    setEditingPermissions(permissions[moduleName]);
-    setShowPermissionActionModal(true);
-  };
-
   const handleRemovePermission = (moduleName: string) => {
     const newPermissions = { ...permissions };
     delete newPermissions[moduleName];
     setPermissions(newPermissions);
 
-    // Si se quitó un módulo de una plantilla activa, desmarcar esa plantilla
     setSelectedPresets((prev) =>
       prev.filter((key) => {
         const templatePerms = PRESET_TEMPLATES[key].permissions;
@@ -480,15 +459,11 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
     setSelectedPresets([]);
   };
 
-  // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
       if (!cageDropdownRef.current?.contains(target) && !cageMenuRef.current?.contains(target)) {
         setShowCageDropdown(false);
-      }
-      if (!sensitiveDropdownRef.current?.contains(target) && !sensitiveMenuRef.current?.contains(target)) {
-        setShowSensitiveDropdown(false);
       }
     };
 
@@ -497,38 +472,25 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
   }, []);
 
   const filteredCages = occupiedCages.filter(c => {
-    const clean = cageSearch.trim().toLowerCase().replace(/^jaula\s*/i, "");
-    const matchesSearch = clean === "" || c.number.toString() === clean || c.number.toString().includes(clean) || c.type.toLowerCase().includes(clean);
+    const clean = cageSearch.trim().toLowerCase().replace(/^jaula\s*/i, '');
+    const matchesSearch = clean === '' || c.number.toString() === clean || c.number.toString().includes(clean) || c.type.toLowerCase().includes(clean);
     const notSelected = !selectedCages.includes(c.id);
     return matchesSearch && notSelected;
   });
 
-  const filteredPermissions = ALL_PERMISSIONS.filter((p: string) => {
-    const moduleName = normalizeModuleName(p);
-    const notSelected = !permissions[moduleName];
-    const matchesSearch = p.toLowerCase().includes(sensitivePermissionSearch.toLowerCase());
-    return notSelected && matchesSearch;
-  });
-
   return (
-    <>
-      <Dialog
-        open={open}
-        onClose={() => {
-          if (!showPermissionActionModal) {
-            onClose();
-          }
-        }}
-        title={`Editar Trabajador: ${worker?.profile?.fullName}`}
-        size="xl"
-      >
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={`Editar Trabajador: ${worker?.profile?.fullName}`}
+      size="xl"
+    >
       <div className="space-y-6">
         <Alert
           variant="neutral"
           message="Configura los permisos y jaulas asignadas para este trabajador"
         />
 
-        {/* Asignación de Jaulas */}
         <div>
           <h3 className="font-semibold text-main mb-3">Jaulas Asignadas</h3>
           <p className="text-sm text-muted mb-3">
@@ -596,18 +558,16 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
           )}
         </div>
 
-        {/* Permisos del Trabajador */}
         <div>
           <h3 className="font-semibold text-main mb-3">Permisos del Trabajador</h3>
           <p className="text-sm text-muted mb-3">
-            Permisos para realizar las operaciones diarias de control del galpón.
+            Selecciona uno o varios perfiles para asignar permisos por módulo y excluye los que no necesite con la X.
           </p>
-          
-          {/* Plantillas de Asignación Rápida */}
+
           <div className="mb-5">
             <div className="mb-2.5">
               <span className="text-xs font-semibold text-muted uppercase tracking-wider">
-                Plantillas de Asignación Rápida
+                Perfiles de Asignación Rápida
               </span>
             </div>
 
@@ -695,44 +655,7 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
               })}
             </div>
           </div>
-          
-          {/* Buscador para agregar permisos */}
-          <div className="relative mb-4" ref={sensitiveDropdownRef}>
-            <Input
-              placeholder="Buscar permiso..."
-              autoComplete="off"
-              value={sensitivePermissionSearch}
-              onChange={(e) => {
-                setSensitivePermissionSearch(e.target.value);
-                setShowSensitiveDropdown(true);
-              }}
-              onFocus={() => setShowSensitiveDropdown(true)}
-            />
-            <DropdownPortal
-              anchorRef={sensitiveDropdownRef}
-              open={showSensitiveDropdown}
-              menuRef={sensitiveMenuRef}
-              maxHeight={240}
-              className="border border-default rounded-lg bg-card shadow-lg divide-y divide-default"
-            >
-              {filteredPermissions.length === 0 ? (
-                <p className="text-muted text-sm p-3">No hay permisos disponibles</p>
-              ) : (
-                filteredPermissions.map((permission: string) => (
-                  <button
-                    key={permission}
-                    type="button"
-                    onClick={() => handleSensitivePermissionSelect(permission)}
-                    className="w-full text-left px-3.5 py-2.5 text-main hover:bg-theme-surface dark:hover:bg-slate-800/80 focus:bg-theme-surface dark:focus:bg-slate-800/80 outline-none text-sm transition-colors cursor-pointer block bg-transparent"
-                  >
-                    {permission}
-                  </button>
-                ))
-              )}
-            </DropdownPortal>
-          </div>
 
-          {/* Permisos agregados con sus acciones */}
           {Object.keys(permissions).length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between px-0.5 pb-1 border-b border-default">
@@ -749,40 +672,31 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
                 </button>
               </div>
               {Object.keys(permissions).reverse().map(moduleName => {
-                const permissionName = ALL_PERMISSIONS.find((p: string) => 
+                const permissionName = ALL_PERMISSIONS.find((p: string) =>
                   normalizeModuleName(p) === moduleName
                 );
                 if (!permissionName) return null;
-                
+
                 const perm = permissions[moduleName];
                 const actions = [];
                 if (perm.canCreate) actions.push('Crear');
                 if (perm.canRead) actions.push('Consultar');
                 if (perm.canUpdate) actions.push('Editar');
                 if (perm.canDelete) actions.push('Eliminar');
-                
+
                 return (
-                  <div key={moduleName} className="border border-default rounded-lg overflow-hidden flex items-center justify-between p-3 bg-theme-surface hover:bg-theme-surface/80 transition-colors">
-                    <button 
-                      type="button"
-                      className="flex-1 text-left bg-transparent border-none outline-none cursor-pointer p-0"
-                      onClick={() => handleEditPermission(moduleName, permissionName)}
-                    >
-                      <div>
-                        <span className="font-medium text-main">{permissionName}</span>
-                        <div className="text-sm text-muted mt-1">
-                          Acciones: {actions.length > 0 ? actions.join(', ') : 'Ninguna'}
-                        </div>
+                  <div key={moduleName} className="border border-default rounded-lg overflow-hidden flex items-center justify-between p-3 bg-theme-surface">
+                    <div className="flex-1 text-left">
+                      <span className="font-medium text-main">{permissionName}</span>
+                      <div className="text-sm text-muted mt-1">
+                        Acciones: {actions.length > 0 ? actions.join(', ') : 'Ninguna'}
                       </div>
-                    </button>
+                    </div>
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleRemovePermission(moduleName);
-                      }}
-                      className="text-muted hover:text-red-600 font-bold text-lg p-1 transition-colors"
-                      title="Eliminar permiso"
+                      onClick={() => handleRemovePermission(moduleName)}
+                      className="text-muted hover:text-red-600 font-bold text-lg p-1 transition-colors cursor-pointer"
+                      title="Quitar permiso"
                     >
                       ×
                     </button>
@@ -793,7 +707,6 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
           )}
         </div>
 
-        {/* Botones de acción */}
         <div className="flex justify-end gap-2 pt-4 border-t border-strong">
           <Button variant="outline" onClick={onClose} disabled={saving}>
             Cancelar
@@ -803,21 +716,6 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
           </Button>
         </div>
       </div>
-      </Dialog>
-
-      {/* Modal para seleccionar acciones de permisos avanzados */}
-      <PermissionActionModal
-        open={showPermissionActionModal}
-        onClose={() => {
-          setShowPermissionActionModal(false);
-          setSelectedAdvancedPermission(null);
-          setEditingPermissions(null);
-        }}
-        onConfirm={handlePermissionActionConfirm}
-        moduleName={selectedAdvancedPermission || ''}
-        isSensitive={SENSITIVE_PERMISSIONS.has(selectedAdvancedPermission || '')}
-        existingPermissions={editingPermissions || undefined}
-      />
-    </>
+    </Dialog>
   );
 }

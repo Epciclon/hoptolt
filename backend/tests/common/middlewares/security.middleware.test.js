@@ -1,13 +1,37 @@
-const { apiLimiter, helmetConfig, inputSanitizer } = require('../../../src/common/middlewares/security.middleware');
+const { apiLimiter, authLimiter, registerLimiter, helmetConfig, inputSanitizer } = require('../../../src/common/middlewares/security.middleware');
 
 describe('security middlewares', () => {
-  describe('apiLimiter', () => {
-    it('should be a function', () => {
+  describe('rate limiters', () => {
+    it('exposes apiLimiter, authLimiter, and registerLimiter as middleware functions', () => {
       expect(typeof apiLimiter).toBe('function');
+      expect(typeof authLimiter).toBe('function');
+      expect(typeof registerLimiter).toBe('function');
     });
 
-    it('should be defined', () => {
-      expect(apiLimiter).toBeDefined();
+    it('handles OPTIONS preflight, Bearer JWT, malformed JWT, and IP fallback without crashing', async () => {
+      const payload = Buffer.from(JSON.stringify({ sub: 'user-uuid-123' })).toString('base64');
+      const mockApp = { get: jest.fn().mockReturnValue(1) };
+      const runLimiter = (limiter, extraReq) => new Promise((resolve) => {
+        const res = {
+          setHeader: jest.fn(),
+          status: jest.fn().mockReturnThis(),
+          json: jest.fn(() => resolve('blocked')),
+          send: jest.fn(() => resolve('blocked'))
+        };
+        limiter({ app: mockApp, headers: {}, ...extraReq }, res, () => resolve('next'));
+      });
+
+      const r1 = await runLimiter(apiLimiter, { method: 'OPTIONS' });
+      const r2 = await runLimiter(apiLimiter, { method: 'GET', headers: { authorization: `Bearer h.${payload}.s` }, ip: '1.1.1.1' });
+      const r3 = await runLimiter(apiLimiter, { method: 'GET', headers: { authorization: 'Bearer bad.jwt' }, socket: { remoteAddress: '2.2.2.2' } });
+      const r4 = await runLimiter(authLimiter, { method: 'POST', query: { identifier: 'TestUser' }, ip: '1.1.1.1' });
+      const r5 = await runLimiter(registerLimiter, { method: 'POST', body: { email: 'test@example.com' }, ip: '1.1.1.1' });
+
+      expect(r1).toBe('next');
+      expect(r2).toBe('next');
+      expect(r3).toBe('next');
+      expect(r4).toBe('next');
+      expect(r5).toBe('next');
     });
   });
 

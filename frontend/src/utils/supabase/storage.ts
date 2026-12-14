@@ -2,7 +2,7 @@ import { createClient } from './client'
 
 export async function uploadImage(file: File, bucket: string, folder: string): Promise<string> {
   const supabase = createClient()
-  
+
   const fileName = `${Date.now()}-${file.name}`
   const filePath = folder ? `${folder}/${fileName}` : fileName
 
@@ -17,7 +17,6 @@ export async function uploadImage(file: File, bucket: string, folder: string): P
     throw new Error(`Error uploading image: ${error.message}`)
   }
 
-  // Devuelve la ruta local de nuestro proxy, ya que los buckets ahora son privados
   return `/storage/${bucket}/${data.path}`
 }
 

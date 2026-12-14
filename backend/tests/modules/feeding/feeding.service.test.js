@@ -2,6 +2,9 @@ require('../../setup');
 
 jest.mock('../../../src/modules/feeding/feeding.repository');
 jest.mock('../../../src/modules/galpon/galpon.repository');
+jest.mock('../../../src/modules/notification/notification.service', () => ({
+  checkAndCreateFeedingNotifications: jest.fn().mockResolvedValue(undefined),
+}));
 jest.mock('../../../src/common/helpers/notification.helper', () => ({
   notifyOwnerOnWorkerAction: jest.fn().mockResolvedValue(undefined),
 }));
@@ -14,6 +17,10 @@ const { Cage, Assignment, Rabbit, FarmMember } = require('../../../src/domain/mo
 describe('FeedingService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  afterEach(async () => {
+    await new Promise(resolve => setImmediate(resolve));
   });
 
   describe('getFoodTypes', () => {

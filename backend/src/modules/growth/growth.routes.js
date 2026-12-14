@@ -5,7 +5,6 @@ const { authenticate } = require('../../common/middlewares/auth.middleware');
 
 router.use('/growth', authenticate);
 
-// GET /api/growth/history/:rabbitId
 router.get('/growth/history/:rabbitId', growthController.getHistory);
 
 module.exports = router;

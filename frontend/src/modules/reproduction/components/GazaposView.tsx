@@ -33,13 +33,12 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
   const limit = 12;
 
   const [filterRace, setFilterRace] = useState<string>('');
-  
+
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
   const [selectedDetails, setSelectedDetails] = useState<Reproduction | null>(null);
   const lastDetailsReproduction = useRef<Reproduction | null>(null);
 
-  // Modals state
   const [toCancel, setToCancel] = useState<Reproduction | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelReasonDetail, setCancelReasonDetail] = useState('');
@@ -50,14 +49,14 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
 
   const [toRegisterMortality, setToRegisterMortality] = useState<Reproduction | null>(null);
   const [mortalityKits, setMortalityKits] = useState<number | ''>('');
-  
+
   const [mortalityDate, setMortalityDate] = useState(() => {
     const today = new Date();
     const offset = today.getTimezoneOffset();
     const localToday = new Date(today.getTime() - offset * 60 * 1000);
     return localToday.toISOString().split('T')[0];
   });
-  
+
   const [mortalityCause, setMortalityCause] = useState('');
   const [mortalityPrevCause, setMortalityPrevCause] = useState('');
   const [mortalityCauseSearch, setMortalityCauseSearch] = useState('');
@@ -65,7 +64,7 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
   const [mortalityCustomCause, setMortalityCustomCause] = useState('');
   const [mortalityCustomCauseInput, setMortalityCustomCauseInput] = useState('');
   const [isMortalityCustomCauseModalOpen, setIsMortalityCustomCauseModalOpen] = useState(false);
-  
+
   const mortalityCauseDropdownRef = useRef<HTMLDivElement>(null);
   const mortalityCauseMenuRef = useRef<HTMLDivElement>(null);
   const [mortalityObs, setMortalityObs] = useState('');
@@ -123,15 +122,15 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
     if (!birthDateString) return 0;
     const parts = birthDateString.split('-');
     if (parts.length !== 3) return 0;
-    
+
     const birthDate = new Date(Number.parseInt(parts[0]), Number.parseInt(parts[1]) - 1, Number.parseInt(parts[2]));
     const ecuadorDate = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Guayaquil' }));
-    
+
     ecuadorDate.setHours(0, 0, 0, 0);
     birthDate.setHours(0, 0, 0, 0);
-    
+
     const diffTime = ecuadorDate.getTime() - birthDate.getTime();
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24)); 
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
     return Math.max(0, diffDays);
   };
 
@@ -171,7 +170,7 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
     if (!toCancel) return;
     const finalReason = cancelReason === 'Otra' ? cancelReasonDetail : cancelReason;
     if (!finalReason.trim()) return;
-    
+
     setCanceling(true);
     try {
       await cancelReproduction(toCancel.id, 'fail', finalReason);
@@ -207,12 +206,12 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
   const handleRegisterMortality = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!toRegisterMortality || mortalityKits === '' || mortalityKits <= 0) return;
-    
+
     if (!mortalityCause || !mortalityCauseSearch.trim()) {
       showToast('Por favor, selecciona una causa de baja de la lista.', 'error');
       return;
     }
-    
+
     if (!mortalityObs.trim()) {
       showToast('Las observaciones son obligatorias.', 'error');
       return;
@@ -225,7 +224,7 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
       showToast('La fecha de muerte no puede ser futura.', 'error');
       return;
     }
-    
+
     setRegisteringMortality(true);
     try {
       await createMortality({
@@ -236,7 +235,7 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
         numberOfKits: Number(mortalityKits),
         deathDate: mortalityDate
       });
-      
+
       lastDetailsReproduction.current = null;
       setToRegisterMortality(null);
       setSelectedDetails(null);
@@ -271,7 +270,7 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
   const filteredMortalityCauseOptions = mortalityCauseOptions.filter(opt =>
     opt.label.toLowerCase().includes(mortalityCauseSearch.toLowerCase())
   );
-  
+
   const handleConfirmMortalityCustomCause = () => {
     const trimmed = mortalityCustomCauseInput.trim();
     if (trimmed) {
@@ -292,7 +291,7 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
   const handleRegisterKits = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!toRegisterKits || bornKits === '' || bornKits < 0) return;
-    
+
     setRegisteringKits(true);
     try {
       const updatedRep = await registerBirth(toRegisterKits.id, { bornKits: Number(bornKits) });
@@ -349,9 +348,9 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
           {paginatedGroups.map(group => (
-            <CageGroupCard 
-              key={group.cageNumber} 
-              cageNumber={group.cageNumber} 
+            <CageGroupCard
+              key={group.cageNumber}
+              cageNumber={group.cageNumber}
               cageType={group.cageType}
               headerBadge={
                 <span className="px-2.5 py-0.5 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 text-xs font-medium rounded-full whitespace-nowrap">
@@ -445,7 +444,6 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
         />
       )}
 
-      {/* Modal: Finalizar Lactancia con Wizard */}
       {toFinish && (
         <WeaningWizard
           open={!!toFinish}
@@ -457,7 +455,6 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
         />
       )}
 
-      {/* Modal: Cancelar Lactancia */}
       <Dialog
         open={!!toCancel}
         onClose={handleCloseCancelModal}
@@ -472,7 +469,7 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
               Selecciona el motivo por el cual se suspende la lactancia. El registro pasará al historial como fallido y la coneja quedará libre.
             </p>
           </div>
-          
+
           <div className="space-y-4">
             <Select
               label="Razón de fallo"
@@ -492,7 +489,7 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
               ]}
               required
             />
-            
+
             {cancelReason === 'Otra' && (
               <Input
                 label="Especificar razón"
@@ -510,8 +507,8 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
             <Button variant="outline" onClick={handleCloseCancelModal}>
               Cerrar
             </Button>
-            <Button 
-              variant="danger" 
+            <Button
+              variant="danger"
               onClick={handleConfirmCancel}
               disabled={!cancelReason || (cancelReason === 'Otra' && !cancelReasonDetail.trim()) || canceling}
               loading={canceling}
@@ -522,7 +519,6 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
         </div>
       </Dialog>
 
-      {/* Modal: Registrar Baja (Mortalidad) */}
       <Dialog
         open={!!toRegisterMortality}
         onClose={handleCloseMortalityModal}
@@ -640,9 +636,9 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
             <Button type="button" variant="outline" onClick={handleCloseMortalityModal}>
               Cerrar
             </Button>
-            <Button 
-              type="submit" 
-              variant="danger" 
+            <Button
+              type="submit"
+              variant="danger"
               disabled={mortalityKits === '' || mortalityKits <= 0 || registeringMortality || !mortalityCause}
               loading={registeringMortality}
             >
@@ -652,7 +648,6 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
         </form>
       </Dialog>
 
-      {/* Mini-modal: Especificar Causa de Muerte */}
       <Dialog
         open={isMortalityCustomCauseModalOpen}
         onClose={handleCancelMortalityCustomCause}
@@ -689,7 +684,6 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
         </div>
       </Dialog>
 
-      {/* Modal: Registrar o Editar Gazapos Nacidos */}
       <Dialog
         open={!!toRegisterKits}
         onClose={handleCloseKitsModal}
@@ -699,7 +693,7 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
           <p className="text-sm text-muted">
             Ingresa la cantidad de gazapos vivos en la camada.
           </p>
-          
+
           <div>
             <Input
               label="Cantidad de Gazapos"
@@ -716,9 +710,9 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
             <Button type="button" variant="outline" onClick={handleCloseKitsModal}>
               Cerrar
             </Button>
-            <Button 
-              type="submit" 
-              variant="primary" 
+            <Button
+              type="submit"
+              variant="primary"
               disabled={bornKits === '' || bornKits < 0 || registeringKits}
               loading={registeringKits}
             >
@@ -728,7 +722,6 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
         </form>
       </Dialog>
 
-      {/* Modal de Detalles de Lactancia */}
       <Dialog
         open={!!selectedDetails}
         onClose={() => {
@@ -757,7 +750,6 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
             <div className="space-y-4">
               <ReproductionPairSection reproduction={selectedDetails} />
 
-              {/* Cronograma de Fechas y Estado */}
               <div className="p-3.5 rounded-xl border border-default bg-theme-surface/50 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between pb-2 border-b border-default/50">
                   <span className="text-muted flex items-center gap-1.5 font-medium">
@@ -830,7 +822,6 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
                 </div>
               </div>
 
-              {/* Botones de Acción */}
               <div className="flex flex-row gap-3 pt-3 border-t border-default/50">
                 {canDelete && (
                   <Button

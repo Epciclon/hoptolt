@@ -2,7 +2,6 @@ const AppError = require('../../errors/AppError');
 const { FarmMember, WorkerPermission } = require('../../domain/models');
 const { Op } = require('sequelize');
 
-// Mapeo de nombres en español normalizados a nombres en inglés
 const spanishToEnglishMap = {
     'alimentacion': 'feeding',
     'vacunacion': 'vaccination',
@@ -20,12 +19,10 @@ const spanishToEnglishMap = {
     'galpones': 'galpones'
 };
 
-// Mapeo inverso de inglés a español normalizado
 const englishToSpanishMap = Object.fromEntries(
     Object.entries(spanishToEnglishMap).map(([spanish, english]) => [english, spanish])
 );
 
-// Módulos de control que requieren acceso a assignments.canRead automáticamente
 const CONTROL_MODULES = [
     'feeding', 'vaccination', 'deworming', 'cleaning', 'mortality', 'reproduction',
     'alimentacion', 'alimentación', 'vacunacion', 'vacunación', 'desparasitacion', 'desparasitación',
@@ -276,18 +273,11 @@ const throwPermissionError = (moduleName, action) => {
     throw new AppError(`No tiene permisos para ${actionText} en el módulo ${moduleText}`, 403);
 };
 
-/**
- * Middleware para autorizar acceso basado en el rol del usuario en su galpón activo
- * y sus permisos específicos si es trabajador.
- * 
- * @param {string} moduleName - Nombre del módulo [ej. 'cages', 'rabbits', 'deworming']
- * @param {string} action - Acción requerida ['canRead', 'canCreate', 'canUpdate', 'canDelete']
- */
 const requirePermission = (moduleName, action) => {
     return async (req, res, next) => {
         try {
             const profile = req.user;
-            
+
             if (moduleName === 'races' && (action === 'canRead' || !profile.activeGalponId)) {
                 return next();
             }
@@ -297,10 +287,10 @@ const requirePermission = (moduleName, action) => {
             }
 
             const membership = await FarmMember.findOne({
-                where: { 
-                    profileId: profile.id, 
-                    galponId: profile.activeGalponId, 
-                    status: 'active' 
+                where: {
+                    profileId: profile.id,
+                    galponId: profile.activeGalponId,
+                    status: 'active'
                 }
             });
 

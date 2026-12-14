@@ -8,10 +8,8 @@ export async function GET(
   const bucket = context.params.bucket;
   const filePath = context.params.path.join('/');
 
-  // Create a Supabase server client that automatically picks up the user's cookies.
   const supabase = await createClient();
 
-  // Verify the user is authenticated
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -20,7 +18,6 @@ export async function GET(
     return new NextResponse('Unauthorized', { status: 401 });
   }
 
-  // Generate a signed URL valid for 1 hour (3600 seconds)
   const { data, error } = await supabase.storage
     .from(bucket)
     .createSignedUrl(filePath, 3600);
@@ -30,6 +27,5 @@ export async function GET(
     return new NextResponse(JSON.stringify({ error, bucket, filePath }), { status: 404, headers: { 'Content-Type': 'application/json' } });
   }
 
-  // Redirect the browser to the signed URL
   return NextResponse.redirect(data.signedUrl);
 }

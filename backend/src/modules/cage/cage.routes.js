@@ -7,7 +7,7 @@ const { requirePermission } = require('../../common/middlewares/authorization.mi
 const { authenticate } = require('../../common/middlewares/auth.middleware');
 const { tenantFilter } = require('../../common/middlewares/tenant.middleware');
 
-router.use('/cages', authenticate, tenantFilter); // Protect all routes in this router
+router.use('/cages', authenticate, tenantFilter);
 
 router.post('/cages', requirePermission('cages', 'canCreate'), validateCreateCage, cageController.registerCage);
 router.get('/cages', requirePermission('cages', 'canRead'), galponContext, cageController.getAllCages);

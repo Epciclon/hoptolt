@@ -64,7 +64,7 @@ const Incident = sequelize.define('Incident', {
     status: {
         type: DataTypes.STRING(50),
         allowNull: false,
-        defaultValue: 'pending' // pending, reviewed, resolved
+        defaultValue: 'pending'
     },
     workerRead: {
         type: DataTypes.BOOLEAN,

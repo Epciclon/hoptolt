@@ -12,7 +12,6 @@ export function useNotifications(options?: GetNotificationsParams) {
   const { user, refetchUser } = useAuthContext();
   const supabase = createClient();
 
-  // Query: Fetch Notifications
   const {
     data,
     isLoading: loading,
@@ -38,7 +37,6 @@ export function useNotifications(options?: GetNotificationsParams) {
   });
   const pagination = data?.pagination || { total: 0, page: options?.page || 1, limit: options?.limit || 12, totalPages: 1 };
 
-  // Query: Unread Count
   const { data: unreadCountData } = useQuery({
     queryKey: ['notifications', 'unreadCount', options?.filter],
     queryFn: () => notificationService.getUnreadCount(options?.filter),
@@ -47,14 +45,13 @@ export function useNotifications(options?: GetNotificationsParams) {
     refetchInterval: 30000,
     refetchIntervalInBackground: false,
   });
-  
+
   const unreadCount = unreadCountData?.count || 0;
 
   const notifTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const globalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const userRefetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Realtime Subscription
   useEffect(() => {
     if (!user) return;
 
@@ -143,13 +140,10 @@ export function useNotifications(options?: GetNotificationsParams) {
     };
   }, [user, queryClient, supabase, refetchUser]);
 
-  // Mutation: Mark as Read
   const markAsReadMutation = useMutation({
     mutationFn: (id: number) => notificationService.markAsRead(id),
     onMutate: async (id: number) => {
       await queryClient.cancelQueries({ queryKey: ['notifications'] });
-      // We don't save previous state here easily because there can be multiple queries,
-      // but typically we can just rely on invalidation if it fails.
       queryClient.setQueriesData({ queryKey: ['notifications'] }, (old: any) => {
         if (!old) return old;
         if (Array.isArray(old)) {
@@ -169,7 +163,6 @@ export function useNotifications(options?: GetNotificationsParams) {
     },
   });
 
-  // Mutation: Mark all as Read
   const markAllAsReadMutation = useMutation({
     mutationFn: () => notificationService.markAllAsRead(),
     onMutate: async () => {
@@ -200,7 +193,6 @@ export function useNotifications(options?: GetNotificationsParams) {
     },
   });
 
-  // Mutation: Delete
   const deleteNotificationMutation = useMutation({
     mutationFn: (id: number) => notificationService.delete(id),
     onMutate: async (id: number) => {
@@ -225,7 +217,6 @@ export function useNotifications(options?: GetNotificationsParams) {
     },
   });
 
-  // Mutation: Add
   const addNotificationMutation = useMutation({
     mutationFn: (data: CreateNotificationDTO) => notificationService.create(data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications'] }),

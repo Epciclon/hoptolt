@@ -47,7 +47,6 @@ sequelize.authenticate()
     .then(async () => {
         console.log('✅ Supabase PostgreSQL conectado exitosamente');
 
-        // Iniciar cron jobs
         startReproductionCron();
         startFeedingCron();
     })
@@ -55,8 +54,6 @@ sequelize.authenticate()
         console.error('❌ Error al inicializar la base de datos:', err);
         process.exit(1);
     });
-
-
 
 app.use('/api', apiRoutes);
 

@@ -60,7 +60,6 @@ interface CalendarCell {
   dateKey: string;
 }
 
-/** Returns CSS class strings for a calendar day cell based on event/state context. */
 function getDayStyles(
   calendarType: CalendarEventType,
   hasEvents: boolean,
@@ -120,11 +119,11 @@ function getDayStyles(
 export function DashboardCalendar() {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1); // 1-based
+  const [month, setMonth] = useState(now.getMonth() + 1);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [calendarType, setCalendarType] = useState<CalendarEventType>('births');
   const [searchTerm, setSearchTerm] = useState('');
-  
+
   const { calendar, error, fetchCalendar } = useDashboardCalendar();
   const { hasPermission, loading: permissionsLoading } = usePermissions();
 
@@ -148,7 +147,6 @@ export function DashboardCalendar() {
     }
   }, [year, month, calendarType, fetchCalendar, hasPermission, permissionsLoading]);
 
-  // Navigate months
   const prevMonth = () => {
     if (month === 1) { setMonth(12); setYear(y => y - 1); }
     else setMonth(m => m - 1);
@@ -160,7 +158,6 @@ export function DashboardCalendar() {
     setSelectedDate(null);
   };
 
-  // Build calendar grid with previous and next month days
   const calendarGrid = useMemo<CalendarCell[]>(() => {
     const firstDay = new Date(year, month - 1, 1);
     const lastDay = new Date(year, month, 0);
@@ -171,7 +168,6 @@ export function DashboardCalendar() {
 
     const cells: CalendarCell[] = [];
 
-    // Días del mes anterior para rellenar la primera semana
     if (startOffset > 0) {
       const prevMonthLastDay = new Date(year, month - 1, 0).getDate();
       const prevYear = month === 1 ? year - 1 : year;
@@ -188,7 +184,6 @@ export function DashboardCalendar() {
       }
     }
 
-    // Días del mes actual
     for (let d = 1; d <= totalDays; d++) {
       cells.push({
         day: d,
@@ -199,7 +194,6 @@ export function DashboardCalendar() {
       });
     }
 
-    // Días del mes siguiente para completar la última semana
     const nextYear = month === 12 ? year + 1 : year;
     const nextMonth = month === 12 ? 1 : month + 1;
     let nextDay = 1;
@@ -227,7 +221,7 @@ export function DashboardCalendar() {
   };
 
   const selectedEntries = selectedDate ? ((calendar as CalendarData)[selectedDate] || []) : [];
-  
+
   const filteredEntries = selectedEntries.filter(entry => {
     if (!searchTerm) return true;
     const term = searchTerm.toLowerCase();
@@ -269,7 +263,6 @@ export function DashboardCalendar() {
 
   return (
     <div className="space-y-4 relative px-1">
-      {/* Selector de tipo de calendario */}
       {canViewReproduction && (
         <div className="flex bg-theme-surface border border-default p-1 rounded-xl w-full max-w-xl mx-auto mb-4 relative">
           <button type="button"
@@ -312,7 +305,6 @@ export function DashboardCalendar() {
       )}
 
       <div className="bg-card rounded-xl border border-strong overflow-hidden w-full max-w-xl mx-auto">
-        {/* Header con navegación */}
         <div className="flex items-center justify-between px-3 sm:px-5 py-3 sm:py-4 border-b border-default bg-theme-surface">
           <button type="button"
             onClick={prevMonth}
@@ -339,7 +331,6 @@ export function DashboardCalendar() {
           </div>
         ) : (
           <div className="p-2 sm:p-3">
-            {/* Day headers */}
             <div className="grid grid-cols-7 mb-1">
               {DAYS.map(d => (
                 <div key={d} className="text-center text-xs font-semibold text-muted py-1 sm:py-2">
@@ -348,7 +339,6 @@ export function DashboardCalendar() {
               ))}
             </div>
 
-            {/* Day cells */}
             <div className="grid grid-cols-7 gap-1 sm:gap-2">
               {calendarGrid.map((cell) => {
                 const isDayToday = isToday(cell);
@@ -393,7 +383,6 @@ export function DashboardCalendar() {
                       {cell.day}
                     </span>
 
-                    {/* Vista tablet y desktop: texto con cantidad y etiqueta */}
                     {cell.isCurrentMonth && hasEvents && canViewReproduction && (
                       <span className={`
                         hidden sm:block text-[11px] font-bold mt-1 leading-none truncate max-w-full px-1
@@ -410,7 +399,6 @@ export function DashboardCalendar() {
         )}
       </div>
 
-      {/* Modal para detalles del día seleccionado */}
       <Dialog
         open={!!selectedDate}
         onClose={() => { setSelectedDate(null); setSearchTerm(''); }}
@@ -428,7 +416,7 @@ export function DashboardCalendar() {
               />
             </div>
           )}
-          
+
           {filteredEntries.length === 0 ? (
             <p className="text-sm text-muted text-center py-8">
               {searchTerm ? 'No se encontraron resultados para la búsqueda.' : 'No hay eventos para este día.'}
@@ -444,7 +432,6 @@ export function DashboardCalendar() {
                       ${isHighlighted ? 'border-primary-500 ring-2 ring-primary-500/20' : 'border-strong'}
                     `}
                   >
-                    {/* 1. Foto / Avatar primero arriba */}
                     <div className="flex flex-col items-center justify-center pt-1 pb-2">
                       <RabbitAvatar
                         imageUrl={entry.femaleImageUrl}
@@ -455,12 +442,10 @@ export function DashboardCalendar() {
                       />
                     </div>
 
-                    {/* 2. Nombre del conejo completo sin cortes ni truncado */}
                     <h4 className="font-bold text-main text-base sm:text-lg break-words text-center leading-snug w-full px-1">
                       {entry.femaleName || 'Sin Nombre'}
                     </h4>
 
-                    {/* 3. Código y Jaula centrados debajo */}
                     <div className="flex flex-col items-center justify-center gap-1 mt-1 mb-3">
                       <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-theme-surface text-muted border border-default">
                         {entry.femaleCode}
@@ -472,7 +457,6 @@ export function DashboardCalendar() {
                       )}
                     </div>
 
-                    {/* 4. Bloque de fechas a ancho completo */}
                     <div className="w-full bg-theme-surface rounded-xl p-3 border border-default/70 mt-auto">
                       {calendarType === 'births' && (
                         <div className="grid grid-cols-2 gap-1.5 sm:gap-3 divide-x divide-default/70 text-center">
@@ -528,7 +512,6 @@ export function DashboardCalendar() {
                       )}
                     </div>
 
-                    {/* 5. Pareja macho si existe */}
                     {entry.maleCode && calendarType !== 'receptive' && (
                       <div className="w-full flex items-center justify-center gap-2.5 pt-2.5 mt-2.5 border-t border-default/70 min-w-0">
                         <RabbitAvatar

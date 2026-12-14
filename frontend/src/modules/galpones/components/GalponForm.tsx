@@ -63,10 +63,10 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
   const [showFoodDropdown, setShowFoodDropdown] = useState(false);
   const [showVaccineDropdown, setShowVaccineDropdown] = useState(false);
   const [showProvinceDropdown, setShowProvinceDropdown] = useState(false);
-  
+
   const [customFood, setCustomFood] = useState('');
   const [showCustomFoodModal, setShowCustomFoodModal] = useState(false);
-  
+
   const [customVaccine, setCustomVaccine] = useState('');
   const [customVaccinePeriod, setCustomVaccinePeriod] = useState('');
   const [showCustomVaccineModal, setShowCustomVaccineModal] = useState(false);
@@ -413,7 +413,6 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
         </Button>
       </div>
 
-      {/* Modal para Agregar Tipo de Alimento Personalizado */}
       <Dialog
         open={showCustomFoodModal}
         onClose={() => { setShowCustomFoodModal(false); setCustomFood(''); }}
@@ -450,7 +449,6 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
         </div>
       </Dialog>
 
-      {/* Modal para Agregar Vacuna Personalizada */}
       <Dialog
         open={showCustomVaccineModal}
         onClose={() => { setShowCustomVaccineModal(false); setCustomVaccine(''); setCustomVaccinePeriod(''); }}

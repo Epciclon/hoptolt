@@ -43,7 +43,6 @@ function patchReproductionInCaches(
   }
 }
 
-
 export function useReproduction(filters?: { profileId?: string; date?: string; status?: string | null; search?: string; limit?: number; enabled?: boolean }) {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
@@ -52,7 +51,6 @@ export function useReproduction(filters?: { profileId?: string; date?: string; s
   const [search, setSearch] = useState<string>(filters?.search || '');
   const isEnabled = filters?.enabled !== false;
 
-  // Query: Fetch Reproductions
   const {
     data: reproductionsData,
     isLoading: loadingReproductions,
@@ -66,14 +64,14 @@ export function useReproduction(filters?: { profileId?: string; date?: string; s
         startDate = `${filters.date}T00:00:00-05:00`;
         endDate = `${filters.date}T23:59:59-05:00`;
       }
-      return reproductionService.getAll({ 
-        page, 
-        limit, 
-        status, 
-        profileId: filters?.profileId, 
+      return reproductionService.getAll({
+        page,
+        limit,
+        status,
+        profileId: filters?.profileId,
         search,
-        startDate, 
-        endDate 
+        startDate,
+        endDate
       });
     },
     enabled: isEnabled,
@@ -83,7 +81,6 @@ export function useReproduction(filters?: { profileId?: string; date?: string; s
   const loading = isEnabled && loadingReproductions;
   const error = errorReproductions ? (errorReproductions as Error).message : null;
 
-  // Mutation: Create
   const createReproductionMutation = useMutation({
     mutationFn: (payload: { femaleId: number; mountDate: string }) => reproductionService.create(payload),
     onSuccess: () => {
@@ -94,7 +91,6 @@ export function useReproduction(filters?: { profileId?: string; date?: string; s
     },
   });
 
-  // Mutation: Update
   const updateReproductionMutation = useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: { maleId?: number; mountDate: string } }) =>
       reproductionService.update(id, payload),
@@ -106,7 +102,6 @@ export function useReproduction(filters?: { profileId?: string; date?: string; s
     },
   });
 
-  // Mutation: Delete
   const deleteReproductionMutation = useMutation({
     mutationFn: (id: number) => reproductionService.delete(id),
     onSuccess: () => {

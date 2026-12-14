@@ -2,10 +2,6 @@ const { createClient } = require('@supabase/supabase-js');
 const AppError = require('../../errors/AppError');
 const { Profile } = require('../../domain/models');
 
-/**
- * Cliente de Supabase para el backend.
- * Se inicializa con las variables de entorno SUPABASE_URL y SUPABASE_ANON_KEY.
- */
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
 
@@ -14,10 +10,9 @@ if (supabaseUrl && supabaseAnonKey) {
     supabase = createClient(supabaseUrl, supabaseAnonKey);
 }
 
-// Cache simple en memoria para perfiles de usuario y tokens JWT verificados (TTL: 5 minutos)
 const profileCache = new Map();
 const tokenCache = new Map();
-const CACHE_TTL = 5 * 60 * 1000; // 5 minutos
+const CACHE_TTL = 5 * 60 * 1000;
 
 function getFromCache(userId) {
     const cached = profileCache.get(userId);
@@ -63,16 +58,6 @@ function clearCache(userId) {
     }
 }
 
-/**
- * Middleware que verifica el token JWT emitido por Supabase Auth y adjunta
- * req.user (el Profile local) al request.
- *
- * Flujo (Recomendado):
- *  1. Extrae el Bearer token del header Authorization.
- *  2. Lo verifica usando supabase.auth.getUser(token) o cache de sesión reciente.
- *  3. Usa user.id (UUID del usuario en Supabase Auth) para buscar el perfil local.
- *  4. Adjunta el perfil a req.user y llama a next().
- */
 function checkRecoverySessionJwt(parts) {
     if (parts.length < 2) return null;
     try {

@@ -14,17 +14,11 @@ import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 
 export interface DropdownPortalProps {
-  /** Elemento ancla respecto al cual se posiciona el menú. */
   anchorRef: RefObject<HTMLElement | null>;
-  /** Controla si el menú flotante está visible. */
   open: boolean;
-  /** Ref opcional expuesta al padre para comprobaciones de clic externo. */
   menuRef?: RefObject<HTMLDivElement | null>;
-  /** Altura máxima deseada del menú en píxeles (default: 240). */
   maxHeight?: number;
-  /** Separación vertical entre el ancla y el menú en píxeles (default: 4). */
   gap?: number;
-  /** Permite que el menú crezca horizontalmente más allá del ancho del ancla para mostrar textos completos. */
   allowWider?: boolean;
   className?: string;
   children: ReactNode;
@@ -152,4 +146,3 @@ export function DropdownPortal({
     document.body,
   );
 }
-

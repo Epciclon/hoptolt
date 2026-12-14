@@ -14,7 +14,6 @@ interface AuditHistoryViewProps {
   readonly moduleName: string;
 }
 
-// Obtener fecha en zona horaria de Ecuador (YYYY-MM-DD)
 const getEcuadorDateString = (dateObj: Date = new Date()) => {
   const ecuadorDate = new Date(dateObj.toLocaleString('en-US', { timeZone: 'America/Guayaquil' }));
   const year = ecuadorDate.getFullYear();
@@ -105,7 +104,6 @@ function AuditWorkerCard({ member, isExpanded, onSelect, onToggleExpand }: Reado
         </div>
       </button>
 
-      {/* Jaulas Asignadas [Solo para trabajadores] */}
       {!isOwner && (
         <div className="mt-2 pt-2 border-t border-default w-full">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-muted uppercase mb-1.5">
@@ -149,7 +147,6 @@ export function AuditHistoryView({ renderTable, fetchActiveDates, moduleName }: 
   const [selectedDate, setSelectedDate] = useState<string>(getEcuadorDateString());
   const [expandedWorkers, setExpandedWorkers] = useState<Record<string, boolean>>({});
 
-  // Resetea la vista si cambian de galpón
   useEffect(() => {
     setSelectedWorker(null);
   }, [activeGalpon?.id]);
@@ -157,7 +154,7 @@ export function AuditHistoryView({ renderTable, fetchActiveDates, moduleName }: 
   const { data: activeDates, isLoading: loadingDates } = useQuery({
     queryKey: ['active-dates', moduleName, selectedWorker?.profile?.id],
     queryFn: async () => {
-      if (!selectedWorker?.profile?.id || !renderTable.name /* to satisfy linter */) return [];
+      if (!selectedWorker?.profile?.id || !renderTable.name ) return [];
       if (fetchActiveDates) {
         return fetchActiveDates(selectedWorker.profile.id);
       }
@@ -188,7 +185,7 @@ export function AuditHistoryView({ renderTable, fetchActiveDates, moduleName }: 
   }, [activeDates]);
 
   const [currentYear, currentMonth, currentDay] = selectedDate.split('-');
-  
+
   const availableYears = useMemo(() => Object.keys(dateTree).sort((a, b) => b.localeCompare(a)), [dateTree]);
   const availableMonths = useMemo(() => dateTree[currentYear] ? Object.keys(dateTree[currentYear]).sort((a, b) => b.localeCompare(a)) : [], [dateTree, currentYear]);
   const availableDays = useMemo(() => dateTree[currentYear]?.[currentMonth]?.sort((a, b) => b.localeCompare(a)) || [], [dateTree, currentYear, currentMonth]);
@@ -231,7 +228,6 @@ export function AuditHistoryView({ renderTable, fetchActiveDates, moduleName }: 
     );
   }
 
-  // Vista Detallada (In-page view)
   if (selectedWorker?.profile) {
     const isOwner = selectedWorker.role === 'owner';
     const isInactive = selectedWorker.status === 'inactive';
@@ -240,13 +236,12 @@ export function AuditHistoryView({ renderTable, fetchActiveDates, moduleName }: 
 
     return (
       <div className="space-y-4">
-        {/* Header del Detalle */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-4 rounded-xl shadow-sm border border-strong">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               size="sm"
-              icon={<ArrowLeft size={16} />} 
+              icon={<ArrowLeft size={16} />}
               onClick={() => setSelectedWorker(null)}
               className="self-start sm:self-auto shrink-0"
             >
@@ -271,14 +266,14 @@ export function AuditHistoryView({ renderTable, fetchActiveDates, moduleName }: 
               </div>
             </div>
           </div>
-          
+
           <div className="flex flex-col gap-2 w-full sm:w-auto">
             <span className="text-sm font-medium text-muted">Filtrar por fecha:</span>
             {(() => {
               if (!fetchActiveDates) {
                 return (
-                  <Input 
-                    type="date" 
+                  <Input
+                    type="date"
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
                     max={maxDate}
@@ -324,7 +319,6 @@ export function AuditHistoryView({ renderTable, fetchActiveDates, moduleName }: 
           </div>
         </div>
 
-        {/* Tabla inyectada por el módulo */}
         <div className="bg-card rounded-xl shadow-sm border border-strong p-2 sm:p-4 overflow-hidden">
           <div className="w-full overflow-x-auto">
             {renderTable(selectedWorker.profile.id, selectedDate)}
@@ -334,7 +328,6 @@ export function AuditHistoryView({ renderTable, fetchActiveDates, moduleName }: 
     );
   }
 
-  // Vista Principal (Grid de Tarjetas)
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

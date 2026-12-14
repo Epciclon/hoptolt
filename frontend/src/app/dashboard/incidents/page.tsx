@@ -312,7 +312,6 @@ function IncidentsFiltersBar({
 
   return (
     <div className="p-3.5 sm:p-5 border-b border-default bg-card space-y-4">
-      {/* Fila 1: Control segmentado centrado como en Notificaciones */}
       <div className="flex flex-col sm:flex-row items-center justify-between sm:justify-center relative w-full gap-2">
         <div className="grid grid-cols-3 gap-1 p-1 bg-theme-surface rounded-xl border border-default w-full sm:w-88 max-w-sm shrink-0">
           <button
@@ -365,7 +364,6 @@ function IncidentsFiltersBar({
         )}
       </div>
 
-      {/* Fila 2: Búsqueda y selectores de filtros sin apilarse en doble fila */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 sm:gap-3 w-full">
         <div className="relative flex-1 min-w-0">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-theme-faint">
@@ -531,9 +529,7 @@ export default function IncidentsPage() {
 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12">
-      {/* Contenedor tipo Card unificado idéntico al Centro de Notificaciones */}
       <Card className="border-0 shadow-sm ring-1 ring-slate-200/50 dark:ring-slate-700/50 overflow-hidden bg-card" padding="none">
-        {/* Encabezado limpio con título y descripción */}
         <div className="p-4 sm:p-6 md:p-8 border-b border-default bg-card flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -560,10 +556,8 @@ export default function IncidentsPage() {
           )}
         </div>
 
-        {/* Barra de Métricas */}
         <IncidentsMetricsBar userRole={userRole} counts={counts} />
 
-        {/* Barra de Filtros y Búsqueda */}
         <IncidentsFiltersBar
           status={status}
           category={category}
@@ -587,7 +581,6 @@ export default function IncidentsPage() {
           }}
         />
 
-        {/* Listado unificado con divide-y idéntico a Notificaciones */}
         <div className="p-0 bg-card">
           <IncidentsListBody
             loading={loading}
@@ -603,7 +596,6 @@ export default function IncidentsPage() {
           />
         </div>
 
-        {/* Paginación en pie de Card idéntico a Notificaciones */}
         {totalPages > 1 && (
           <div className="p-4 border-t border-default flex justify-center bg-card">
             <Pagination
@@ -615,14 +607,12 @@ export default function IncidentsPage() {
         )}
       </Card>
 
-      {/* Modal de formulario */}
       <IncidentFormModal
         isOpen={isFormOpen}
         onClose={() => setIsFormOpen(false)}
         onSuccess={() => refetch()}
       />
 
-      {/* Modal de detalle y atención */}
       <IncidentDetailModal
         incident={selectedIncident}
         isOpen={isDetailOpen}
@@ -633,7 +623,6 @@ export default function IncidentsPage() {
         userRole={userRole}
       />
 
-      {/* Modal de confirmación para eliminar novedad */}
       <ConfirmDialog
         open={incidentToDelete !== null}
         onClose={() => setIncidentToDelete(null)}

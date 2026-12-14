@@ -43,7 +43,4 @@ const toGenealogyDTO = (g) => {
     };
 };
 
-// Nota: getGenealogyTree ya devuelve un objeto GenealogyTree bien formateado en el servicio,
-// pero si fuera necesario se podría mover aquí también.
-
 module.exports = { toGenealogyDTO };
