@@ -13,7 +13,6 @@ export function RabbitReproductionStats({ rabbitId }: Readonly<{ rabbitId: numbe
   const completedCount = reproductions.filter(r => r.status === 'completado').length;
   const failedCount = reproductions.filter(r => r.status === 'fallido').length;
 
-  // Si no hay historial concluido, no mostramos nada
   if (completedCount === 0 && failedCount === 0) return null;
 
   return (

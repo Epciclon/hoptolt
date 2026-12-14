@@ -17,14 +17,12 @@ exports.getAllRaces = catchAsync(async (req, res) => {
     const page = Number.parseInt(req.query.page) || 1;
     const limit = Number.parseInt(req.query.limit) || 12;
     const filters = { search: req.query.search };
-    
-    // Si hay un galpón activo (trabajador o dueño en vista de galpón), usamos el profileId del dueño.
-    // De lo contrario, usamos el profileId del usuario actual.
+
     const ownerProfileId = req.activeGalpon?.profileId || req.galpon?.profileId || req.user.id;
-    
+
     const result = await raceService.getAllRaces(ownerProfileId, filters, page, limit);
-    res.status(200).json({ 
-        success: true, 
+    res.status(200).json({
+        success: true,
         races: result.data.map(r => toRaceDTO(r, false)),
         pagination: result.pagination
     });

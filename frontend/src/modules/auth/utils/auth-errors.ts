@@ -73,15 +73,11 @@ function extractRawMessage(error: unknown): string {
   return '';
 }
 
-/**
- * Utilidad centralizada para traducir mensajes de error de Supabase Auth al español.
- */
 export function translateAuthError(error: unknown): string {
   if (!error) return 'Ocurrió un error inesperado.';
 
   let rawMessage = extractRawMessage(error);
 
-  // Normalizar: decodificar URL y reemplazar signos '+' por espacios
   try {
     rawMessage = decodeURIComponent(rawMessage.replace(/\+/g, ' '));
   } catch (_error) {
@@ -90,7 +86,6 @@ export function translateAuthError(error: unknown): string {
 
   const clean = rawMessage.trim();
 
-  // 1. Rate limiting con segundos específicos
   const secondsMatch = /after (\d+) seconds?/i.exec(clean);
   if (secondsMatch) {
     const secs = secondsMatch[1];

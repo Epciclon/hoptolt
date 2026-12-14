@@ -44,7 +44,6 @@ const _validatePurposeAndImage = (purpose, imageUrl, errors) => {
         errors.push('El propósito debe ser "Reproducción" o "Engorde".');
     }
     if (imageUrl) {
-        // Permitir URLs absolutas (http...) o relativas (empiezan con /storage o /)
         if (!imageUrl.startsWith('http') && !imageUrl.startsWith('/')) {
             errors.push('La imagen proporcionada no es una ruta o URL válida.');
         }

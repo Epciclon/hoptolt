@@ -8,7 +8,6 @@ export function usePersistentTab(moduleName: string, defaultTab: string) {
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    // Only run on the client
     if (typeof window === 'undefined') return;
 
     const tabFromUrl = searchParams.get('tab');
@@ -16,8 +15,7 @@ export function usePersistentTab(moduleName: string, defaultTab: string) {
     if (tabFromUrl) {
       setActiveTab(tabFromUrl);
       localStorage.setItem(`rabbit_tab_${moduleName}`, tabFromUrl);
-      
-      // Limpiar la URL sin recargar la página
+
       const currentParams = new URLSearchParams(window.location.search);
       currentParams.delete('tab');
       const newUrl = window.location.pathname + (currentParams.toString() ? `?${currentParams.toString()}` : '');

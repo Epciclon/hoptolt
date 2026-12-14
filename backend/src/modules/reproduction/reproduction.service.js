@@ -17,7 +17,6 @@ function formatDateAuditStr(dateVal) {
 
 class ReproductionService {
     calculateEstimatedBirthDate(mountDate) {
-        // mountDate es un string "YYYY-MM-DD"
         const date = new Date(mountDate + 'T00:00:00-05:00');
         date.setDate(date.getDate() + 30);
         const y = date.getFullYear();
@@ -96,7 +95,6 @@ class ReproductionService {
 
         const estimatedBirthDate = this.calculateEstimatedBirthDate(mountDate);
 
-        // Inyectar la hora actual a la fecha provista
         const now = new Date();
         const [y, m, d] = mountDate.split('-');
         const finalMountDate = new Date(Number(y), Number(m) - 1, Number(d), now.getHours(), now.getMinutes(), now.getSeconds());
@@ -131,12 +129,11 @@ class ReproductionService {
     async getAllReproductions(galponId, profileId, page = 1, limit = 10, filters = {}) {
         if (!galponId) return createPaginatedResponse([], page, limit, 0);
 
-        // Verificar que el usuario tiene acceso al galpón (dueño directo o miembro activo)
         const { Galpon } = require('../../domain/models');
         const galpon = await Galpon.findByPk(galponId);
-        
+
         const isOwner = galpon && galpon.profileId === profileId;
-        
+
         if (!isOwner) {
             const membership = await FarmMember.findOne({
                 where: { profileId, galponId, status: 'active' }
@@ -145,11 +142,11 @@ class ReproductionService {
         }
 
         const { limit: limitValue, offset, page: pageValue } = getPaginationParams(page, limit);
-        
+
         const queryOptions = filters.all ? {} : { limit: limitValue, offset };
         if (filters.status) queryOptions.status = filters.status;
         if (filters.search) queryOptions.search = filters.search;
-        
+
         const [reproductions, total] = await Promise.all([
             reproductionRepository.findByGalponId(galponId, queryOptions, filters),
             reproductionRepository.countByGalponId(galponId, queryOptions, filters)
@@ -183,7 +180,7 @@ class ReproductionService {
             const now = new Date();
             const threshold1 = new Date(now.getTime() - (24 * 60 * 60 * 1000));
             const threshold2 = new Date(now.getTime() - (31 * 24 * 60 * 60 * 1000));
-            
+
             let newStatus;
             if (reproduction.bornKits !== null && reproduction.bornKits !== undefined) {
                 newStatus = 'lactancia';
@@ -262,13 +259,13 @@ class ReproductionService {
     async _getWeaningCalendar(galponId, year, month) {
         const lactancia = await reproductionRepository.findByGalponAndStatuses(galponId, ['lactancia']);
         const formatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil', year: 'numeric', month: '2-digit', day: '2-digit' });
-        
+
         const matchingItems = [];
         for (const r of lactancia) {
             if (!r.estimatedBirthDate) continue;
             const weaningDate = new Date(r.estimatedBirthDate + 'T00:00:00-05:00');
             weaningDate.setDate(weaningDate.getDate() + 30);
-            
+
             const weaningDateStr = formatter.format(weaningDate);
             const [wy, wm] = weaningDateStr.split('-');
 
@@ -322,7 +319,7 @@ class ReproductionService {
         return availableFemales.map(female => {
             const femalePast = pastReproductions.filter(r => r.femaleId === female.id).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
             let receptiveDate;
-            
+
             if (femalePast.length > 0) {
                 const updatedStr = formatter.format(new Date(femalePast[0].updatedAt));
                 receptiveDate = new Date(updatedStr + 'T00:00:00-05:00');
@@ -333,7 +330,6 @@ class ReproductionService {
             } else return null;
 
             if (receptiveDate) {
-                // Lógica de "escoba": si la fecha de celo es anterior a hoy, se arrastra a hoy.
                 if (receptiveDate < todayDate) {
                     receptiveDate = todayDate;
                 }
@@ -354,10 +350,10 @@ class ReproductionService {
 
     async _getWorkerCageIds(profileId, galponId) {
         const { FarmMember, Galpon, WorkerCage } = require('../../domain/models');
-        
+
         const galpon = await Galpon.findByPk(galponId);
         if (galpon && galpon.profileId === profileId) return null;
-        
+
         const ownerMembership = await FarmMember.findOne({
             where: { profileId, galponId, role: 'owner' }
         });
@@ -367,7 +363,7 @@ class ReproductionService {
             where: { profileId, galponId, role: 'worker' },
             include: [{ model: WorkerCage, as: 'assignedCages', attributes: ['cageId'] }]
         });
-        
+
         return membership?.assignedCages ? membership.assignedCages.map(wc => wc.cageId) : [];
     }
 
@@ -381,10 +377,10 @@ class ReproductionService {
         } else if (type === 'receptive') {
             records = await this._getReceptiveCalendar(galponId, year, month, cageIds);
         }
-        
+
         const { toCalendarEntryDTO } = require('../../common/dtos/reproduction.dto');
         const formatEcuador = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-        
+
         const _getDateKey = (val) => {
             if (!val) return null;
             if (val instanceof Date) return formatEcuador(val);
@@ -466,8 +462,8 @@ class ReproductionService {
 
     async getAvailableMalesForMating(galponId) {
         const males = await Rabbit.findAll({
-            where: { 
-                galponId, 
+            where: {
+                galponId,
                 sex: 'macho'
             },
             include: [{
@@ -548,15 +544,14 @@ class ReproductionService {
         const d = String(ecuadorDate.getDate()).padStart(2, '0');
         const mountDateString = `${y}-${m}-${d}`;
 
-        // Limitar a 2 montas por macho por día (salud animal)
         const { Op } = require('sequelize');
         const todaysMatings = await reproductionRepository.findAll({
             where: {
                 maleId,
                 status: { [Op.ne]: 'fallido' },
-                mountDate: { 
-                    [Op.gte]: new Date(`${mountDateString}T00:00:00-05:00`), 
-                    [Op.lte]: new Date(`${mountDateString}T23:59:59-05:00`) 
+                mountDate: {
+                    [Op.gte]: new Date(`${mountDateString}T00:00:00-05:00`),
+                    [Op.lte]: new Date(`${mountDateString}T23:59:59-05:00`)
                 }
             }
         });
@@ -690,9 +685,9 @@ class ReproductionService {
         if (rep.galponId !== galponId) throw new AppError('No tienes permisos.', 403);
         if (['completado', 'fallido'].includes(rep.status)) throw new AppError('Esta monta ya finalizó su ciclo.', 400);
 
-        const { reason, action } = data; // action: 'delete' o 'fail'
+        const { reason, action } = data;
         const previousStatus = rep.status;
-        
+
         if (action === 'delete') {
             await reproductionRepository.delete(rep);
             await this._auditReproductionChange({
@@ -712,7 +707,7 @@ class ReproductionService {
             return { deleted: true };
         } else {
             if (!reason) throw new AppError('Debes proporcionar una razón para la cancelación.', 400);
-            const updated = await reproductionRepository.update(rep, { 
+            const updated = await reproductionRepository.update(rep, {
                 status: 'fallido',
                 cancellationReason: reason,
                 profileId,

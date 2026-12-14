@@ -3,10 +3,6 @@ import { test, expect, Page } from '@playwright/test';
 const MOCK_USER = { id: '1', email: 'test@hoptolt.com', username: 'testuser', fullName: 'Test User', activeGalponId: 1, role: 'owner', createdAt: new Date().toISOString(), permissions: [] };
 
 async function mockApi(page: Page) {
-  // Fallback genérico para atrapar cualquier petición a la API que no esté mockeada más abajo.
-  // Como Playwright evalúa las rutas registradas del final hacia el principio,
-  // esta regla (al estar al principio) actuará como red de seguridad.
-  // Evita que peticiones no mockeadas lleguen al backend real, devuelvan 401 y fuercen un logout en api.ts.
   await page.route('**/api/**', async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, fallback: true, data: [] }) });
   });
@@ -63,8 +59,6 @@ async function mockApi(page: Page) {
 }
 
 async function login(page: Page) {
-  // El e2e_bypass hace que estemos autenticados automáticamente.
-  // Vamos directo al dashboard para evitar la condición de carrera con el formulario de login.
   await page.goto('/dashboard');
   await page.waitForURL('**/dashboard*', { timeout: 20000 });
 }

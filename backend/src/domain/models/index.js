@@ -11,7 +11,6 @@ const Growth             = require('./growth.model');
 const Cleaning           = require('./cleaning.model');
 const Mortality          = require('./mortality.model');
 const Reproduction       = require('./reproduction.model');
-// Nuevos modelos
 const Profile            = require('./profile.model');
 const FarmMember         = require('./farmMember.model');
 const WorkerPermission   = require('./workerPermission.model');
@@ -21,17 +20,14 @@ const Notification       = require('./notification.model');
 const AuditLog           = require('./audit.model');
 const Incident           = require('./incident.model');
 
-// ─── Relaciones existentes ───────────────────────────────────────────────────
 Cage.hasMany(Assignment, { foreignKey: 'cageId', sourceKey: 'id', as: 'assignments' });
 Assignment.belongsTo(Cage, { foreignKey: 'cageId', targetKey: 'id', as: 'cage' });
 
-// Rabbit y Cage se relacionan a través de Assignment, no directamente
 Rabbit.hasMany(Assignment, { foreignKey: 'rabbitId', sourceKey: 'id', as: 'assignments' });
 Assignment.belongsTo(Rabbit, { foreignKey: 'rabbitId', targetKey: 'id', as: 'rabbit' });
 
 Cage.hasMany(Feeding, { foreignKey: 'cageId', sourceKey: 'id' });
 Feeding.belongsTo(Cage, { foreignKey: 'cageId', targetKey: 'id', as: 'cage' });
-
 
 Rabbit.hasMany(Growth, { foreignKey: 'rabbitId', sourceKey: 'id', as: 'growths' });
 Growth.belongsTo(Rabbit, { foreignKey: 'rabbitId', targetKey: 'id', as: 'rabbit' });
@@ -81,45 +77,33 @@ Genealogy.belongsTo(Rabbit, { foreignKey: 'rabbitId', targetKey: 'id', as: 'rabb
 Genealogy.belongsTo(Rabbit, { foreignKey: 'fatherId', targetKey: 'id', as: 'father' });
 Genealogy.belongsTo(Rabbit, { foreignKey: 'motherId', targetKey: 'id', as: 'mother' });
 
-// ─── Relaciones nuevas (Auth / FarmMembers / Invitations) ───────────────────
-
-// Un Profile tiene muchos Galpones (owner)
 Profile.hasMany(Galpon, { foreignKey: 'profileId', as: 'galpones' });
 Galpon.belongsTo(Profile, { foreignKey: 'profileId', as: 'owner' });
 
-// Un Profile tiene muchos FarmMembers (pertenece a múltiples galpones con roles distintos)
 Profile.hasMany(FarmMember, { foreignKey: 'profileId', as: 'memberships' });
 FarmMember.belongsTo(Profile, { foreignKey: 'profileId', as: 'profile' });
 
-// Un Galpon tiene muchos FarmMembers
 Galpon.hasMany(FarmMember, { foreignKey: 'galponId', as: 'members' });
 FarmMember.belongsTo(Galpon, { foreignKey: 'galponId', as: 'galpon' });
 
-// Un FarmMember (worker) tiene muchos WorkerPermissions
 FarmMember.hasMany(WorkerPermission, { foreignKey: 'farmMemberId', as: 'permissions' });
 WorkerPermission.belongsTo(FarmMember, { foreignKey: 'farmMemberId', as: 'member' });
 
-// Un FarmMember (worker) tiene muchos WorkerCages
 FarmMember.hasMany(WorkerCage, { foreignKey: 'farmMemberId', as: 'assignedCages' });
 WorkerCage.belongsTo(FarmMember, { foreignKey: 'farmMemberId', as: 'member' });
 
-// Una Cage puede estar asignada a múltiples WorkerCages
 Cage.hasMany(WorkerCage, { foreignKey: 'cageId', as: 'workerAssignments' });
 WorkerCage.belongsTo(Cage, { foreignKey: 'cageId', as: 'cage' });
 
-// Un Galpon tiene muchas Invitations
 Galpon.hasMany(Invitation, { foreignKey: 'galponId', as: 'invitations' });
 Invitation.belongsTo(Galpon, { foreignKey: 'galponId', as: 'galpon' });
 
-// Un Profile (invitador) tiene muchas Invitations
 Profile.hasMany(Invitation, { foreignKey: 'invitedBy', as: 'sentInvitations' });
 Invitation.belongsTo(Profile, { foreignKey: 'invitedBy', as: 'inviter' });
 
-// Un Profile tiene muchas Notifications
 Profile.hasMany(Notification, { foreignKey: 'profileId', as: 'notifications' });
 Notification.belongsTo(Profile, { foreignKey: 'profileId', as: 'profile' });
 
-// Incidents / Novedades
 Galpon.hasMany(Incident, { foreignKey: 'galponId', as: 'incidents' });
 Incident.belongsTo(Galpon, { foreignKey: 'galponId', as: 'galpon' });
 
@@ -161,4 +145,3 @@ module.exports = {
     AuditLog,
     Incident
 };
-

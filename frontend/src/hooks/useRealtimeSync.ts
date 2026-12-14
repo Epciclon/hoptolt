@@ -13,7 +13,6 @@ export function useRealtimeSync() {
   useEffect(() => {
     if (!user) return;
 
-    // Listen to changes in various tables to invalidate react-query caches
     let channel = supabase.channel('global_db_sync');
 
     const tableMappings: Record<string, string[]> = {

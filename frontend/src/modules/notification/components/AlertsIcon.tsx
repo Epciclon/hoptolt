@@ -276,7 +276,6 @@ export function AlertsIcon() {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
 
-  // Previa Flotante de Alerta
   const [activeWarningPreview, setActiveWarningPreview] = useState<any>(null);
   const activeWarningRef = useRef<any>(null);
   const warningTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -308,7 +307,6 @@ export function AlertsIcon() {
     };
   }, []);
 
-  // Filtrado de alertas activas
   const alertNotifications = notifications.filter(isWarningNotification);
   const unreadAlerts = alertNotifications.filter(n => !n.read);
   const unreadAlertsCount = unreadCount !== undefined ? unreadCount : unreadAlerts.length;
@@ -344,7 +342,6 @@ export function AlertsIcon() {
     };
   }, []);
 
-  // Previa Flotante con sonido dedicado de alerta
   useEffect(() => {
     if (isOpen || !previewAlertsEnabled) {
       clearActiveWarningTimerAndPreview();
@@ -497,7 +494,6 @@ export function AlertsIcon() {
         />
       )}
 
-      {/* Popover de Alertas */}
       {isOpen && (
         <>
           <button

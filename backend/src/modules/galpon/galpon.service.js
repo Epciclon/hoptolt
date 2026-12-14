@@ -5,13 +5,9 @@ const { getPaginationParams, createPaginatedResponse } = require('../../common/h
 const { clearCache } = require('../../common/middlewares/auth.middleware');
 
 class GalponService {
-    /**
-     * Crea un nuevo galpón y registra al usuario como propietario (owner).
-     */
     async registerGalpon(data, profileId) {
         const { name, province, location, totalCapacity, foodTypes, vaccines, dewormingPeriod } = data;
 
-        // Verificar si ya existe un galpón con el mismo nombre para este usuario
         const existing = await galponRepository.findByNameAndProfileId(name.trim(), profileId);
         if (existing) throw new AppError('El nombre del galpón ya está en uso.', 400);
 
@@ -32,7 +28,6 @@ class GalponService {
             Profile.update({ activeGalponId: galpon.id }, { where: { id: profileId } })
         ]);
 
-        // Invalidar el cache del perfil para que el middleware de autenticación obtenga el activeGalponId actualizado
         clearCache(profileId);
 
         return galpon;
@@ -53,11 +48,6 @@ class GalponService {
         return galpon;
     }
 
-    /**
-     * Retorna todos los galpones del usuario autenticado
-     * (tanto donde es owner como donde es worker activo).
-     * Con paginación para optimizar rendimiento.
-     */
     async getAllGalpones(profileId, page = 1, limit = 10) {
         try {
             const { limit: limitValue, offset, page: pageValue } = getPaginationParams(page, limit);
@@ -167,14 +157,11 @@ class GalponService {
         return { wasActiveGalpon, nextActiveGalpon };
     }
 
-    /**
-     * El galpón activo ahora se almacena en el perfil del usuario (activeGalponId).
-     */
     async getActiveGalpon(profileId) {
         const { Profile } = require('../../domain/models');
         const profile = await Profile.findByPk(profileId);
         if (!profile?.activeGalponId) return null;
-        
+
         const [galpon, membership] = await Promise.all([
             galponRepository.findById(profile.activeGalponId),
             FarmMember.findOne({
@@ -218,7 +205,7 @@ class GalponService {
         if (!galpon) throw new AppError('Galpón no encontrado', 404);
 
         const { Rabbit, Reproduction } = require('../../domain/models');
-        
+
         const [maleRabbits, femaleRabbits, plannedBirths, lactatingFemales, matingFemales] = await Promise.all([
             Rabbit.count({ where: { galponId, sex: 'macho' } }),
             Rabbit.count({ where: { galponId, sex: 'hembra' } }),
@@ -226,7 +213,7 @@ class GalponService {
             Reproduction.count({ where: { galponId, status: 'lactancia' } }),
             Reproduction.count({ where: { galponId, status: 'monta' } })
         ]);
-        
+
         return { maleRabbits, femaleRabbits, plannedBirths, lactatingFemales, matingFemales };
     }
 

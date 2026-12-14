@@ -148,8 +148,6 @@ const formatItemForPDF = (item: any, module: string): any => {
     return row;
 };
 
-// ─── Static column definitions (no React state dependency) ───────────────────
-
 const FEEDING_COLUMNS: { ui: any[]; pdf: PDFColumn[] } = {
     ui: [
         { key: 'feedingDate', header: 'Fecha y Hora', render: (row: any) => formatDateTime(row.feedingDate) },
@@ -336,8 +334,6 @@ const MODULE_COLUMNS: Record<string, { ui: any[]; pdf: PDFColumn[] }> = {
     mortality: MORTALITY_COLUMNS,
 };
 
-// ─── Component ────────────────────────────────────────────────────────────────
-
 interface ReportGeneratorProps {
     galponId: number | string;
     galpon?: any;
@@ -351,7 +347,6 @@ export function ReportGenerator({ galponId, galpon, onToast }: Readonly<ReportGe
     const [appliedStartDate, setAppliedStartDate] = useState('');
     const [appliedEndDate, setAppliedEndDate] = useState('');
 
-    // Dynamic filters state
     const [selectedRaces, setSelectedRaces] = useState<string[]>([]);
     const [selectedProfileIds, setSelectedProfileIds] = useState<string[]>([]);
     const [selectedCageTypes, setSelectedCageTypes] = useState<string[]>([]);
@@ -361,7 +356,6 @@ export function ReportGenerator({ galponId, galpon, onToast }: Readonly<ReportGe
     const [isExpanded, setIsExpanded] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
 
-    // Sorting state
     const [sortBy, setSortBy] = useState('date');
 
     const { loading, previewData, setPreviewData, fetchPreview } = useReports(onToast);
@@ -375,14 +369,12 @@ export function ReportGenerator({ galponId, galpon, onToast }: Readonly<ReportGe
         }
     }, [galponId]);
 
-    // getColumns complexity: 2 (function + 1 branch) — well under the 15 limit
     const getColumns = (): { ui: any[]; pdf: PDFColumn[] } => {
         if (selectedModule === 'reproduction') {
             return buildReproductionColumns(selectedStatuses);
         }
         return MODULE_COLUMNS[selectedModule] ?? { ui: [], pdf: [] };
     };
-
 
     const handleFetchPreview = () => {
         if (!startDate) {
@@ -425,7 +417,6 @@ export function ReportGenerator({ galponId, galpon, onToast }: Readonly<ReportGe
         });
     };
 
-    // getDateFieldForModule moved to module level to reduce nesting depth
     const sortedPreviewData = useMemo(() => {
         if (!previewData || previewData.length === 0) return [];
         const data = [...previewData];
@@ -452,7 +443,6 @@ export function ReportGenerator({ galponId, galpon, onToast }: Readonly<ReportGe
         return data;
     }, [previewData, sortBy, selectedModule]);
 
-    // formatItemForPDF and buildReportSubtitle are module-level — reduces buildPdf complexity from 26 to ~4
     useEffect(() => {
         if (sortedPreviewData.length === 0) {
             setPdfPreviewUrl(null);
@@ -552,7 +542,6 @@ export function ReportGenerator({ galponId, galpon, onToast }: Readonly<ReportGe
             </div>
 
             <div className="flex flex-col xl:flex-row gap-4 sm:gap-6 p-3.5 sm:p-5 md:p-6 flex-1">
-                {/* Panel de Filtros */}
                 {!isExpanded && (
                     <div className="w-full xl:w-1/3 flex flex-col gap-4 border-b xl:border-b-0 xl:border-r border-default pr-0 xl:pr-6 pb-20 xl:pb-0">
                         <div className="flex items-center gap-2 mb-2">
@@ -590,7 +579,6 @@ export function ReportGenerator({ galponId, galpon, onToast }: Readonly<ReportGe
                                 </div>
                             </div>
 
-                            {/* Filtros específicos por módulo */}
                             {['vaccination', 'deworming', 'mortality', 'reproduction'].includes(selectedModule) && (
                                 <div className="w-full">
                                     <Select
@@ -629,7 +617,6 @@ export function ReportGenerator({ galponId, galpon, onToast }: Readonly<ReportGe
                                 </div>
                             )}
 
-                            {/* Filtro Específico: Tipo de Jaula (solo para Alimentación y Limpieza) */}
                             {['feeding', 'cleaning'].includes(selectedModule) && (
                                 <div className="w-full">
                                     <Select
@@ -668,7 +655,6 @@ export function ReportGenerator({ galponId, galpon, onToast }: Readonly<ReportGe
                                 </div>
                             )}
 
-                            {/* Filtro de Auditoría (Trabajador) para todos los módulos */}
                             <div className="w-full">
                                 <Select
                                     label="Filtrar por Trabajador"
@@ -743,7 +729,7 @@ export function ReportGenerator({ galponId, galpon, onToast }: Readonly<ReportGe
                                                     { label: 'Fallido', value: 'fallido' },
                                                     { label: 'Baja Parcial', value: 'parcial' }
                                                 ].find(s => s.value === st)?.label;
-                                                
+
                                                 return (
                                                     <button
                                                         key={st}
@@ -788,7 +774,6 @@ export function ReportGenerator({ galponId, galpon, onToast }: Readonly<ReportGe
                     </div>
                 )}
 
-                {/* Área de Vista Previa */}
                 <div className={`flex flex-col min-w-0 max-w-full transition-all duration-300 ${isExpanded ? 'w-full' : 'w-full xl:w-2/3'}`}>
                     <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                         <h3 className="text-lg font-semibold text-main flex items-center gap-2 whitespace-nowrap">

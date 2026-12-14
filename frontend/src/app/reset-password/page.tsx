@@ -314,7 +314,6 @@ export default function ResetPasswordPage() {
 
     return (
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 lg:space-y-5 animate-fade-in-right" style={{ animationDelay: '0.4s' }}>
-        {/* Nueva Contraseña */}
         <div>
           <label htmlFor="password" className="block text-sm font-semibold text-main mb-2">
             Nueva Contraseña
@@ -346,7 +345,6 @@ export default function ResetPasswordPage() {
           )}
         </div>
 
-        {/* Confirmar Contraseña */}
         <div>
           <label htmlFor="confirmPassword" className="block text-sm font-semibold text-main mb-2">
             Confirmar Contraseña

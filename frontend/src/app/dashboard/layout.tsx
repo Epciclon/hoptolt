@@ -8,7 +8,6 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { createClient } from '@/utils/supabase/client';
 
-
 import { PermissionGuard } from '@/shared/guards/PermissionGuard';
 import { IncidentFloatingWidget } from '@/modules/incident/components/IncidentFloatingWidget';
 import { RabbitQuickViewProvider } from '@/modules/rabbits/contexts/RabbitQuickViewContext';
@@ -20,7 +19,6 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    // 1. Si la URL actual contiene parámetros de recuperación, NUNCA permitir ver el dashboard
     if (typeof window !== 'undefined') {
       const search = window.location.search || '';
       const hash = window.location.hash || '';
@@ -44,12 +42,10 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
     }
   }, [user, loading, router, mounted]);
 
-  // Verificación adicional para prevenir acceso tras logout o con sesiones de recuperación
   useEffect(() => {
     if (!mounted) return;
 
     const checkAuth = async () => {
-      // E2E Bypass en cliente
       const isE2E = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_E2E_BYPASS === 'true';
       if (isE2E && document.cookie.includes('e2e_bypass=true')) {
         return;
@@ -63,7 +59,6 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
         return;
       }
 
-      // Si la sesión proviene de recuperación de contraseña, expulsar inmediatamente a /reset-password
       if (session?.access_token) {
         try {
           const parts = session.access_token.split('.');
@@ -98,8 +93,7 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
     const next = !sidebarCollapsed;
     setSidebarCollapsed(next);
     localStorage.setItem('sidebarCollapsed', String(next));
-    
-    // If we are opening the sidebar on mobile or tablet, close notifications
+
     if (!next && window.innerWidth < 1280) {
       window.dispatchEvent(new CustomEvent('close-notifications'));
     }
@@ -132,14 +126,13 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
   }
 
   if (!user) {
-    return null; // Don't render dashboard while redirecting
+    return null;
   }
 
   return (
     <div className="flex min-h-screen bg-page relative overflow-x-clip">
         <Sidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
-        
-        {/* Floating trigger tab visible only on desktop when sidebar is closed */}
+
         {sidebarCollapsed && (
           <button type="button"
             onClick={toggleSidebar}
@@ -150,17 +143,16 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
           </button>
         )}
 
-        {/* Overlay / Backdrop on mobile and tablets when sidebar is open */}
         {!sidebarCollapsed && (
-          <button 
+          <button
             type="button"
-            onClick={toggleSidebar} 
+            onClick={toggleSidebar}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') toggleSidebar(); }}
             aria-label="Cerrar menú lateral"
             className="fixed inset-0 bg-black/50 z-[45] xl:hidden transition-opacity duration-300 w-full h-full border-none cursor-pointer outline-none"
           />
         )}
-        
+
         <div className={`flex-1 flex flex-col min-w-0 transition-all duration-300 ml-0 ${sidebarCollapsed ? 'xl:ml-0' : 'xl:ml-60'}`}>
           <Header />
           <main className="flex-1 p-2.5 sm:p-4 md:p-6 pb-28 sm:pb-24 max-w-full min-w-0 overflow-x-hidden">
@@ -172,11 +164,9 @@ export default function DashboardLayout({ children }: Readonly<{ children: React
           </main>
         </div>
 
-        {/* Global floating incident report widget: oculto en móvil cuando el menú lateral está abierto para evitar solapamientos */}
         <div className={!sidebarCollapsed ? 'hidden xl:block' : ''}>
           <IncidentFloatingWidget />
         </div>
       </div>
   );
 }
-

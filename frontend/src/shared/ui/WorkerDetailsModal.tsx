@@ -1,11 +1,9 @@
 'use client';
 
-
 import { Dialog, Button } from '@/shared/ui';
 import { Mail, AtSign, Shield, Box, Pencil, Trash2 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 
-// English-to-Spanish module name mapping for display
 const MODULE_DISPLAY_NAMES: Record<string, string> = {
   feeding: 'Alimentación',
   vaccination: 'Vacunación',
@@ -56,7 +54,6 @@ export interface WorkerDetailsModalProps {
   open: boolean;
   onClose: () => void;
   worker: WorkerDetailsData | null;
-  /** Callback to fetch full worker data by ID */
   fetchWorkerById: (id: number) => Promise<WorkerDetailsData>;
   onEdit: (worker: WorkerDetailsData) => void;
   onDelete: (worker: WorkerDetailsData) => void;
@@ -104,7 +101,6 @@ export function WorkerDetailsModal({
         </div>
       ) : (
         <div className="space-y-5">
-          {/* Header - Avatar + Name */}
           <div className="flex items-start sm:items-center gap-3.5 pb-4 border-b border-default">
             <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center text-white font-bold text-base sm:text-lg shrink-0 shadow-md">
               {initials}
@@ -122,7 +118,6 @@ export function WorkerDetailsModal({
             </div>
           </div>
 
-          {/* Jaulas Asignadas - FIRST */}
           <div>
             <h4 className="flex items-center gap-2 font-semibold text-main mb-3 text-sm uppercase tracking-wide">
               <Box size={15} className="text-muted" />
@@ -150,7 +145,6 @@ export function WorkerDetailsModal({
             )}
           </div>
 
-          {/* Permisos - SECOND */}
           <div>
             <h4 className="flex items-center gap-2 font-semibold text-main mb-3 text-sm uppercase tracking-wide">
               <Shield size={15} className="text-muted" />
@@ -194,7 +188,6 @@ export function WorkerDetailsModal({
             )}
           </div>
 
-          {/* Actions */}
           <div className="flex justify-end gap-2 pt-4 border-t border-strong">
             <Button
               variant="outline"

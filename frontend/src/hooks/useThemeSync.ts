@@ -66,7 +66,6 @@ export function useThemeSync() {
       applyThemeToDOM(size, family, bld, thm, avScale, avShape);
     };
 
-    // Apply immediately on mount and on route change (fixes soft-navigation and BfCache class resets)
     applyCurrentTheme();
 
     const handleStorage = (e: StorageEvent) => {

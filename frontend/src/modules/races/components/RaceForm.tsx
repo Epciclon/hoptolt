@@ -86,7 +86,6 @@ export function RaceForm({ mode, defaultValues, raceId, onSuccess, onCancel }: R
         reset();
         setImageUrl(undefined);
       } else {
-        // En modo edición, enviar imageUrl si se subió una nueva imagen o si cambió
         const updateData: any = { description: values.description };
         if (imageUrl !== originalImageUrl) {
           updateData.imageUrl = imageUrl || null;
@@ -149,7 +148,7 @@ export function RaceForm({ mode, defaultValues, raceId, onSuccess, onCancel }: R
               className="object-contain rounded-lg"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             />
-    
+
             <button
               type="button"
               onClick={handleRemoveImage}
@@ -171,12 +170,6 @@ export function RaceForm({ mode, defaultValues, raceId, onSuccess, onCancel }: R
           onChange={handleImageUpload}
           disabled={uploading}
           className="hidden" />
-
-
-
-
-
-
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5">
           <button

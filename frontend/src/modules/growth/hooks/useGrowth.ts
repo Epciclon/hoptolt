@@ -4,10 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { growthService } from '../services/growth.service';
 import type { Growth } from '../types/growth.types';
 
-/**
- * Hook para gestionar el historial de crecimiento de un conejo.
- * Sigue la arquitectura estándar de módulos de la aplicación.
- */
 export function useGrowthHistory(rabbitId: number) {
   const {
     data: growths = [],

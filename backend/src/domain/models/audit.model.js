@@ -31,7 +31,7 @@ const AuditLog = sequelize.define('AuditLog', {
 }, {
     tableName: 'audit_logs',
     timestamps: true,
-    updatedAt: false // Only need createdAt for logs
+    updatedAt: false
 });
 
 module.exports = AuditLog;

@@ -12,8 +12,8 @@ interface RabbitSelectableCardProps {
   onClick?: () => void;
   onRemove?: () => void;
   disableQuickView?: boolean;
-  extras?: ReactNode; // Extra content when selected, e.g. "Última vacunación"
-  children?: ReactNode; // Content that ALWAYS renders below the rabbit info
+  extras?: ReactNode;
+  children?: ReactNode;
 }
 
 export function RabbitSelectableCard({
@@ -49,7 +49,6 @@ export function RabbitSelectableCard({
         />
       )}
 
-      {/* Disposición centrada vertical estándar de móvil aplicada a todas las pantallas */}
       <div className="flex flex-col items-center gap-2.5 mb-2 relative z-10 min-w-0 pointer-events-none">
         <div className={cn('shrink-0 mb-1 relative z-20', quickViewDisabled ? 'pointer-events-none' : 'pointer-events-auto')}>
           <RabbitAvatar

@@ -33,8 +33,6 @@ exports.getReproductionByFemaleId = catchAsync(async (req, res) => {
     res.status(200).json({ success: true, reproductions: reproductions.map(toReproductionDTO) });
 });
 
-// formatReproduction movido a reproduction.dto.js
-
 exports.getAllReproductions = catchAsync(async (req, res) => {
     const page = Number.parseInt(req.query.page) || 1;
     const limit = Number.parseInt(req.query.limit) || 12;
@@ -44,9 +42,9 @@ exports.getAllReproductions = catchAsync(async (req, res) => {
 
     try {
         const result = await reproductionService.getAllReproductions(req.galponId, req.user.id, page, limit, filters);
-        
+
         const enrichedReproductions = result.data.map(toReproductionDTO);
-        
+
         res.status(200).json({
             success: true,
             reproductions: enrichedReproductions,

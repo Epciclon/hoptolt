@@ -83,7 +83,7 @@ class MortalityService {
 
     async _processKitsMortality(rabbitId, cause, observations, dDate, numberOfKits, galponId, profileId) {
         if (!numberOfKits || numberOfKits <= 0) throw new AppError('Debe especificar un número válido de gazapos.', 400);
-        
+
         const { Reproduction, Mortality } = require('../../domain/models');
         const { Op } = require('sequelize');
 
@@ -97,7 +97,7 @@ class MortalityService {
             });
             const previousDeadKits = previousMortalities.reduce((acc, curr) => acc + curr.numberOfKits, 0);
             const originalBornKits = activeLactation.bornKits + previousDeadKits;
-            
+
             activeLactation.bornKits = originalBornKits;
             activeLactation.status = 'fallido';
             activeLactation.cancellationReason = `Mortalidad total de la camada (Causa: ${cause.trim()})`;
@@ -110,7 +110,7 @@ class MortalityService {
                 }),
                 activeLactation.save()
             ]);
-            
+
             return { id: 'merged_total_mortality', rabbitId, cause, observations, deathDate: dDate, isKits: true, numberOfKits: originalBornKits };
         }
 
@@ -179,19 +179,17 @@ class MortalityService {
     async getMortalities(galponId, profileId, page = 1, limit = 10, isKits = null, filters = {}) {
         if (!galponId) return createPaginatedResponse([], page, limit, 0);
 
-        // Verificar que el usuario tiene acceso al galpón
         const membership = await FarmMember.findOne({
             where: { profileId, galponId, status: 'active' }
         });
         if (!membership) throw new AppError('No tienes acceso a este galpón.', 403);
 
-        // Si es trabajador, filtrar por su profileId (a menos que estemos pidiendo un reporte sin workerId específico)
         const filterProfileId = membership.role === 'worker' ? profileId : null;
 
         const { limit: limitValue, offset, page: pageValue } = getPaginationParams(page, limit);
-        
+
         const queryOptions = filters.all ? {} : { limit: limitValue, offset };
-        
+
         const [mortalities, total] = await Promise.all([
             mortalityRepository.findByGalponId(galponId, queryOptions, filterProfileId, isKits, filters),
             mortalityRepository.countByGalponId(galponId, filterProfileId, isKits, filters)

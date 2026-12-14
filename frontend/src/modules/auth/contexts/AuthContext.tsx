@@ -33,7 +33,6 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
     if (!silent) setLoading(true);
     const promise = (async () => {
       try {
-        // E2E Bypass en cliente
         const isE2E = process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_E2E_BYPASS === 'true';
         if (isE2E && typeof document !== 'undefined' && document.cookie.includes('e2e_bypass=true')) {
           const profile = await authService.getMe();
@@ -50,7 +49,6 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
           return null;
         }
 
-        // Si hay sesión en Supabase, traemos el perfil enriquecido del backend
         const profile = await authService.getMe();
         setUser(profile);
         return profile;
@@ -96,12 +94,9 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
     // y el login ya sincroniza el perfil, por lo que no es necesario.
   }, [fetchUser, router]);
 
-  // Renovación proactiva y periódica de sesión mientras el usuario está autenticado
   useEffect(() => {
-    // Este temporizador SOLO se activa si la sesión está iniciada
     if (!user) return;
 
-    // Cada 10 minutos renueva el access token y rota el refresh token
     const REFRESH_INTERVAL_MS = 10 * 60 * 1000;
     const intervalId = setInterval(async () => {
       try {
@@ -114,7 +109,6 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       }
     }, REFRESH_INTERVAL_MS);
 
-    // Si el usuario regresa a la pestaña activa después de suspensión o inactividad, asegurar token válido
     const handleVisibilityChange = async () => {
       if (document.visibilityState === 'visible') {
         try {

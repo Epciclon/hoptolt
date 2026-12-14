@@ -5,9 +5,6 @@ const notificationService = require('../notification/notification.service');
 const AppError = require('../../errors/AppError');
 
 class InvitationService {
-    /**
-     * El propietario crea una invitación para un correo específico.
-     */
     async createInvitation(galponId, email, requestingProfileId) {
         const { Profile } = require('../../domain/models');
 
@@ -67,9 +64,6 @@ class InvitationService {
         return invitation;
     }
 
-    /**
-     * Lista todas las invitaciones de un galpón (para el propietario).
-     */
     async getInvitationsByGalpon(galponId, requestingProfileId) {
         const membership = await farmMemberRepository.findMembership(requestingProfileId, galponId);
         if (membership?.role !== 'owner') {
@@ -78,10 +72,6 @@ class InvitationService {
         return invitationRepository.findByGalponId(galponId);
     }
 
-    /**
-     * Retorna las invitaciones PENDIENTES para el email del usuario autenticado.
-     * Se muestra al trabajador al iniciar sesión como notificación.
-     */
     async getPendingInvitationsForMe(userEmail) {
         try {
             return await invitationRepository.findPendingByEmail(userEmail);
@@ -91,10 +81,6 @@ class InvitationService {
         }
     }
 
-    /**
-     * El trabajador acepta una invitación por su token.
-     * Esto crea automáticamente el farm_member con role 'worker'.
-     */
     async acceptInvitation(token, profileId, profileEmail) {
         const invitation = await invitationRepository.findByToken(token);
         if (!invitation) throw new AppError('Invitación no encontrada.', 404);
@@ -142,9 +128,6 @@ class InvitationService {
         return invitation;
     }
 
-    /**
-     * El propietario revoca una invitación pendiente.
-     */
     async revokeInvitation(token, requestingProfileId) {
         const invitation = await invitationRepository.findByToken(token);
         if (!invitation) throw new AppError('Invitación no encontrada.', 404);

@@ -13,7 +13,6 @@ export function useMortality(filters?: { profileId?: string; date?: string; isKi
   const { activeGalpon } = useActiveGalpon();
   const isEnabled = filters?.enabled !== false && !!activeGalpon;
 
-  // Query: Fetch Mortalities
   const {
     data: mortalities = [],
     isLoading: loadingMortalities,
@@ -27,11 +26,11 @@ export function useMortality(filters?: { profileId?: string; date?: string; isKi
         startDate = `${filters.date}T00:00:00-05:00`;
         endDate = `${filters.date}T23:59:59-05:00`;
       }
-      return mortalityService.getAll({ 
-        profileId: filters?.profileId, 
-        startDate, 
-        endDate, 
-        isKits: filters?.isKits 
+      return mortalityService.getAll({
+        profileId: filters?.profileId,
+        startDate,
+        endDate,
+        isKits: filters?.isKits
       }).catch(err => {
         if (err instanceof Error && err.message.includes('403')) return [];
         throw err;
@@ -40,7 +39,6 @@ export function useMortality(filters?: { profileId?: string; date?: string; isKi
     enabled: isEnabled,
   });
 
-  // Query: Fetch Assigned Rabbits
   const {
     data: assignedRabbits = [],
     isLoading: loadingRabbits,
@@ -55,7 +53,6 @@ export function useMortality(filters?: { profileId?: string; date?: string; isKi
     enabled: isEnabled,
   });
 
-  // Query: Fetch Assigned Cages (Membership)
   const {
     data: membershipData,
     isLoading: loadingMembership,
@@ -86,7 +83,6 @@ export function useMortality(filters?: { profileId?: string; date?: string; isKi
     error = (errorRabbits as Error).message;
   }
 
-  // Mutation: Create Mortality
   const createMortalityMutation = useMutation({
     mutationFn: (payload: CreateMortalityDto) => mortalityService.create(payload),
     onSuccess: () => {

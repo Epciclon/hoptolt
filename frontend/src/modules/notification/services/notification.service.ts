@@ -74,7 +74,6 @@ export const notificationService = {
     return response.data;
   },
 
-  // Este método es solo para uso interno del sistema
   async create(data: CreateNotificationDTO): Promise<Notification> {
     const response = await api.post(BASE_URL, data);
     return response.data;

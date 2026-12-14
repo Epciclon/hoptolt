@@ -7,7 +7,6 @@ import type { Assignment } from '../types/assignment.types';
 export function useAssignments() {
   const queryClient = useQueryClient();
 
-  // Query: Fetch Assignments
   const {
     data: assignments = [],
     isLoading: loading,

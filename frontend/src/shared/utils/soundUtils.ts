@@ -1,9 +1,3 @@
-/**
- * Utilidades de audio mediante Web Audio API sintetizado.
- * No requiere archivos externos .mp3 ni descargas de red.
- * Incluye gestión de contexto compartido y desbloqueo mediante interacción del usuario.
- */
-
 let sharedAudioCtx: AudioContext | null = null;
 let pendingIncidentSound = false;
 let pendingNotificationSound = false;
@@ -18,7 +12,6 @@ function getAudioContext(): AudioContext | null {
   return sharedAudioCtx;
 }
 
-// Desbloquear automáticamente el AudioContext con la primera interacción del usuario en la ventana
 if (typeof window !== 'undefined' && !(window as any).__audioUnlockSetup) {
   (window as any).__audioUnlockSetup = true;
 
@@ -105,7 +98,6 @@ function executeIncidentArpeggio(ctx: AudioContext) {
   try {
     const now = ctx.currentTime + 0.03;
 
-    // Nota 1: Do5 (523.25Hz)
     const osc1 = ctx.createOscillator();
     const gain1 = ctx.createGain();
     osc1.type = 'triangle';
@@ -118,7 +110,6 @@ function executeIncidentArpeggio(ctx: AudioContext) {
     osc1.start(now);
     osc1.stop(now + 0.18);
 
-    // Nota 2: Mi5 (659.25Hz)
     const osc2 = ctx.createOscillator();
     const gain2 = ctx.createGain();
     osc2.type = 'sine';
@@ -131,7 +122,6 @@ function executeIncidentArpeggio(ctx: AudioContext) {
     osc2.start(now + 0.14);
     osc2.stop(now + 0.35);
 
-    // Nota 3: Sol5 (783.99Hz)
     const osc3 = ctx.createOscillator();
     const gain3 = ctx.createGain();
     osc3.type = 'sine';
@@ -148,10 +138,6 @@ function executeIncidentArpeggio(ctx: AudioContext) {
   }
 }
 
-/**
- * Sonido distintivo para Novedades e Incidencias del Galpón.
- * Arpegio ascendente de tres notas claras y armónicas.
- */
 export function playIncidentSound() {
   try {
     if (typeof window === 'undefined') return;
@@ -177,15 +163,10 @@ export function playIncidentSound() {
   }
 }
 
-/**
- * Tono dual sintético para Alertas Críticas y Advertencias Operativas.
- * Dos pulsos sonoros claros y directos que transmiten atención inmediata.
- */
 function executeWarningAlertTone(ctx: AudioContext) {
   try {
     const now = ctx.currentTime + 0.02;
 
-    // Pulso 1: Tono de alerta inicial en 659.25Hz (Mi5)
     const osc1 = ctx.createOscillator();
     const gain1 = ctx.createGain();
     osc1.type = 'triangle';
@@ -198,7 +179,6 @@ function executeWarningAlertTone(ctx: AudioContext) {
     osc1.start(now);
     osc1.stop(now + 0.12);
 
-    // Pulso 2: Tono de advertencia resolutivo en 880Hz (La5) con presencia
     const osc2 = ctx.createOscillator();
     const gain2 = ctx.createGain();
     osc2.type = 'sine';
@@ -215,9 +195,6 @@ function executeWarningAlertTone(ctx: AudioContext) {
   }
 }
 
-/**
- * Sonido distintivo para Alertas Operativas y Tareas Urgentes del Galpón.
- */
 export function playWarningAlertSound() {
   try {
     if (typeof window === 'undefined') return;
@@ -242,4 +219,3 @@ export function playWarningAlertSound() {
     console.error('Error playing warning alert sound:', e);
   }
 }
-

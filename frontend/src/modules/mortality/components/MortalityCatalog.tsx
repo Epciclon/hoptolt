@@ -116,7 +116,6 @@ export function MortalityCatalog({ onSuccess }: Readonly<MortalityCatalogProps>)
         )
       )}
 
-      {/* Formulario Principal de Mortalidad en modal Dialog */}
       <Dialog
         open={isFormModalOpen}
         onClose={handleCloseFormModal}

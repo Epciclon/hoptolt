@@ -44,7 +44,6 @@ const server = http.createServer((req, res) => {
 
     if (req.method === 'OPTIONS') return json(204, '');
 
-    // GET /auth/v1/settings — called by Supabase client on init
     if (path === '/auth/v1/settings') {
       return json(200, {
         disable_signup: false, mailer_autoconfirm: true,
@@ -52,7 +51,6 @@ const server = http.createServer((req, res) => {
       });
     }
 
-    // POST /auth/v1/signup
     if (req.method === 'POST' && path === '/auth/v1/signup') {
       const id = String(++nextId);
       USERS.set(id, { id, email: data.email, username: data.options?.data?.username || 'user', fullName: data.options?.data?.fullName || 'User', password: data.password, confirmed: true });
@@ -61,7 +59,6 @@ const server = http.createServer((req, res) => {
       return json(200, { id, email: data.email, aud: 'authenticated', role: 'authenticated', user_metadata: { username: data.options?.data?.username, fullName: data.options?.data?.fullName }, app_metadata: { provider: 'email' }, confirmed_at: new Date().toISOString(), identities: [{ id, provider: 'email' }] });
     }
 
-    // POST /auth/v1/token?grant_type=password — login
     if (req.method === 'POST' && path === '/auth/v1/token' && url.searchParams.get('grant_type') === 'password') {
       for (const [id, u] of USERS) {
         if (u.email === data.email && u.password === data.password) {
@@ -74,7 +71,6 @@ const server = http.createServer((req, res) => {
       return json(400, { error: 'invalid_grant', error_description: 'Invalid login credentials' });
     }
 
-    // GET /auth/v1/user — called by middleware + client
     if (req.method === 'GET' && path === '/auth/v1/user') {
       const token = auth.replace('Bearer ', '');
       const userId = SESSIONS.get(token);
@@ -85,12 +81,10 @@ const server = http.createServer((req, res) => {
       return json(200, { id: null });
     }
 
-    // POST /auth/v1/logout
     if (req.method === 'POST' && path === '/auth/v1/logout') {
       return json(200, {});
     }
 
-    // PUT /auth/v1/user (updateUser)
     if (req.method === 'PUT' && path === '/auth/v1/user') {
       const token = auth.replace('Bearer ', '');
       const userId = SESSIONS.get(token);
@@ -103,7 +97,6 @@ const server = http.createServer((req, res) => {
       return json(401, { error: 'unauthorized' });
     }
 
-    // GET /auth/v1/create-session (custom, for tests)
     if (req.method === 'GET' && path === '/auth/v1/create-session') {
       const at = generateToken();
       const userId = '1';
@@ -121,7 +114,6 @@ const server = http.createServer((req, res) => {
   });
 });
 
-// WebSocket support for Supabase Realtime
 server.on('upgrade', (req, socket) => {
   if (!req.url.startsWith('/realtime/')) {
     socket.destroy();

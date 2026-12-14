@@ -24,7 +24,6 @@ export function useIncidents(params?: GetIncidentsParams) {
   const debouncedSearch = useDebouncedValue(search, 300);
   const isQueryEnabled = params?.enabled !== false && Boolean(user?.activeGalponId);
 
-  // Query: Incidents list
   const {
     data,
     isPending,
@@ -42,10 +41,8 @@ export function useIncidents(params?: GetIncidentsParams) {
     refetchOnWindowFocus: true
   });
 
-  // Solo se considera loading inicial si NO hay ningún dato previo
   const loading = isQueryEnabled && isPending && !data;
 
-  // Query: Counts
   const {
     data: countsData,
     refetch: refetchCounts
@@ -63,7 +60,6 @@ export function useIncidents(params?: GetIncidentsParams) {
 
   const realtimeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Realtime subscription via Supabase
   useEffect(() => {
     if (!isQueryEnabled || !user) return;
 
@@ -117,7 +113,6 @@ export function useIncidents(params?: GetIncidentsParams) {
     };
   }, [isQueryEnabled, user?.id, user?.activeGalponId, supabase, queryClient]);
 
-  // Mutation: Create Incident
   const createMutation = useMutation({
     mutationFn: (dto: CreateIncidentDTO) => incidentService.create(dto),
     onSuccess: async () => {
@@ -132,7 +127,6 @@ export function useIncidents(params?: GetIncidentsParams) {
     }
   });
 
-  // Mutation: Respond Incident
   const respondMutation = useMutation({
     mutationFn: ({ id, dto }: { id: number; dto: RespondIncidentDTO }) => incidentService.respond(id, dto),
     onSuccess: async () => {
@@ -147,7 +141,6 @@ export function useIncidents(params?: GetIncidentsParams) {
     }
   });
 
-  // Mutation: Mark As Read
   const markAsReadMutation = useMutation({
     mutationFn: (id: number | 'all') => incidentService.markAsRead(id),
     onSuccess: async () => {
@@ -157,7 +150,6 @@ export function useIncidents(params?: GetIncidentsParams) {
     }
   });
 
-  // Mutation: Delete Incident
   const deleteMutation = useMutation({
     mutationFn: (id: number) => incidentService.delete(id),
     onMutate: async (id: number) => {

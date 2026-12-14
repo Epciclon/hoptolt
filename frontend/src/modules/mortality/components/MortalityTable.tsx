@@ -44,7 +44,6 @@ export function MortalityTable({ profileId, date }: MortalityTableProps) {
       header: 'Fecha de Baja',
       render: (row) => {
         const dateObj = new Date(row.deathDate);
-        // Correct for timezone to display correct date
         const localDate = new Date(dateObj.toLocaleString('en-US', { timeZone: 'America/Guayaquil' }));
         return <span className="text-sm text-main">{localDate.toLocaleDateString('es-EC', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>;
       },

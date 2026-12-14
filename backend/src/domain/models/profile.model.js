@@ -1,12 +1,6 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../../infrastructure/database/connection');
 
-/**
- * Perfil de usuario sincronizado con Supabase Auth.
- * El campo `id` es el UUID que Supabase asigna en auth.users.
- * Las credenciales (contraseña) las gestiona Supabase; aquí solo almacenamos
- * metadatos del usuario (username, fullName, galpón activo).
- */
 const Profile = sequelize.define('Profile', {
     id: {
         type: DataTypes.UUID,

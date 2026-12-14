@@ -226,7 +226,6 @@ export function IncidentDetailModal({
     }
   }, [incident, isOpen]);
 
-  // Si el trabajador elimina la novedad mientras el propietario tiene el modal abierto, cerrar automáticamente
   useEffect(() => {
     if (!isOpen || !incident?.id) return;
 
@@ -306,7 +305,6 @@ export function IncidentDetailModal({
         size="lg"
       >
         <div className="space-y-4">
-          {/* Header info badge row */}
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-2.5 py-1 rounded-lg bg-primary-500/10 border border-primary-500/20 text-xs font-semibold text-primary-600 dark:text-primary-400">
               {incident.category}
@@ -319,7 +317,6 @@ export function IncidentDetailModal({
             )}
           </div>
 
-          {/* Metadata badges: reporter & date */}
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted p-3 rounded-xl bg-theme-surface border border-default">
             {userRole === 'owner' ? (
               <div className="flex items-center gap-1.5">
@@ -339,10 +336,8 @@ export function IncidentDetailModal({
             </div>
           </div>
 
-          {/* Cages indicator if provided */}
           <IncidentAffectedCages incident={incident} />
 
-          {/* Description */}
           <div>
             <h4 className="text-xs font-semibold text-muted mb-1.5">
               Explicación de lo Sucedido
@@ -352,10 +347,8 @@ export function IncidentDetailModal({
             </div>
           </div>
 
-          {/* Owner Response Section (if exists) */}
           <IncidentResponseStatusView incident={incident} userRole={userRole} />
 
-          {/* Owner response form: solo se muestra si está pendiente o si el propietario elige editar */}
           {userRole === 'owner' && (incident.status === 'pending' || isEditingResponse) && (
             <IncidentOwnerResponseForm
               ownerResponse={ownerResponse}
@@ -370,7 +363,6 @@ export function IncidentDetailModal({
             />
           )}
 
-          {/* Acciones inferiores del modal */}
           <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-3 border-t border-default mt-4">
             {(() => {
               if (userRole !== 'owner' && incident.status === 'pending') {
@@ -420,7 +412,6 @@ export function IncidentDetailModal({
         </div>
       </Dialog>
 
-      {/* Confirm Delete Dialog */}
       <ConfirmDialog
         open={showDeleteConfirm}
         onClose={() => setShowDeleteConfirm(false)}

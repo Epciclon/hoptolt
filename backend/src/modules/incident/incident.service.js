@@ -88,7 +88,6 @@ class IncidentService {
 
         const where = { galponId };
 
-        // Trabajador solo visualiza sus propios reportes de novedad
         if (role !== 'owner') {
             where.profileId = user.id;
         }
@@ -168,7 +167,6 @@ class IncidentService {
             throw new AppError('La novedad solicitada no existe.', 404);
         }
 
-        // Si es trabajador, verificar pertenencia
         if (role !== 'owner' && incident.profileId !== user.id) {
             throw new AppError('No tienes permiso para ver esta novedad.', 403);
         }
@@ -187,7 +185,6 @@ class IncidentService {
             throw new AppError('La novedad no existe.', 404);
         }
 
-        // Si el estado vuelve a pendiente, se borra directamente la respuesta previa
         if (status === 'pending') {
             await incidentRepository.update(incidentId, galponId, {
                 ownerResponse: null,
@@ -209,7 +206,7 @@ class IncidentService {
             status: 'reviewed',
             reviewedBy: user.id,
             reviewedAt: new Date(),
-            workerRead: false // Notificar al trabajador que tiene respuesta
+            workerRead: false
         });
 
         return await incidentRepository.findById(incidentId, galponId);
@@ -248,17 +245,14 @@ class IncidentService {
             throw new AppError('La novedad solicitada no existe.', 404);
         }
 
-        // Regla: El propietario atiende las novedades, no las elimina para mantener registro.
         if (role === 'owner') {
             throw new AppError('El propietario no puede eliminar novedades de los trabajadores. Debe atenderlas.', 403);
         }
 
-        // Regla: Solo el trabajador que la reportó puede eliminarla.
         if (incident.profileId !== user.id) {
             throw new AppError('No tienes permiso para eliminar esta novedad.', 403);
         }
 
-        // Regla: Solo se permite eliminar si la novedad aún sigue pendiente.
         if (incident.status !== 'pending') {
             throw new AppError('Solo se pueden eliminar novedades que aún se encuentren pendientes.', 400);
         }

@@ -21,7 +21,7 @@ export function AssignmentTable() {
   const canMove = canCreate || canUpdate;
 
   const [toUnassign, setToUnassign] = useState<{ cageId: number; rabbitIds: number[] } | null>(null);
-  const [transferRabbitData, setTransferRabbitData] = useState<{ 
+  const [transferRabbitData, setTransferRabbitData] = useState<{
     rabbits: { id: number; name: string; code: string; sex?: string; age?: number; birthDate?: string; purpose?: string }[];
     currentCageId: number;
     cageType: string;
@@ -29,7 +29,6 @@ export function AssignmentTable() {
   const [processing, setProcessing] = useState(false);
   const [selectedRabbitsByCage, setSelectedRabbitsByCage] = useState<Record<number, number[]>>({});
 
-  // Filters & Pagination
   const [search, setSearch] = useState('');
   const [type, setType] = useState<string>('');
   const [page, setPage] = useState(1);
@@ -38,14 +37,13 @@ export function AssignmentTable() {
   const handleConfirmUnassign = async () => {
     if (!toUnassign?.rabbitIds?.length) return;
     setProcessing(true);
-    
+
     try {
-      // Unassign all selected rabbits
       await Promise.all(toUnassign.rabbitIds.map(rabbitId => {
         const assignment = assignments.find(a => a.rabbitId === rabbitId && a.cageId === toUnassign.cageId);
         return assignment ? unassignRabbit(assignment.id) : Promise.resolve();
       }));
-      
+
       setToUnassign(null);
       setSelectedRabbitsByCage(prev => ({ ...prev, [toUnassign.cageId]: [] }));
       showToast('Conejos desasignados exitosamente.', 'success');
@@ -73,7 +71,6 @@ export function AssignmentTable() {
     setToUnassign({ cageId, rabbitIds: selectedIds });
   };
 
-  // Group assignments by cage
   const groupedByCage = useMemo(() => {
     const groups: Record<number, Assignment[]> = {};
     assignments.forEach(assignment => {
@@ -95,7 +92,6 @@ export function AssignmentTable() {
     };
   });
 
-  // Apply filters
   const filteredGroups = groups.filter(group => {
     const title = `Jaula ${group.cageNumber} - ${group.cageType.charAt(0).toUpperCase() + group.cageType.slice(1)}`;
     const matchesSearch = title.toLowerCase().includes(search.toLowerCase());
@@ -109,7 +105,7 @@ export function AssignmentTable() {
   return (
     <div className="flex flex-col gap-4 w-full">
       {error && <Alert variant="error" message={error} className="mb-4" />}
-      
+
       {!loading && Object.keys(groupedByCage).length > 0 && (
         <FilterBar
           searchValue={search}
@@ -224,7 +220,7 @@ export function AssignmentTable() {
               );
             })}
           </div>
-          
+
           {totalPages > 1 && (
             <div className="mt-4">
               <Pagination

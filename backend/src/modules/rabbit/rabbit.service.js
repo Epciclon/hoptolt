@@ -10,12 +10,11 @@ const crypto = require('node:crypto');
 
 class RabbitService {
     async generateCode(raceName, galponId) {
-        // Find if this race already has a rabbit in this galpon
         const existingRabbits = await rabbitRepository.findByGalpon(galponId, {
             where: { race: raceName.trim() },
             limit: 1
         });
-        
+
         const stripTrailingDigits = (str) => {
             let i = str.length - 1;
             while (i >= 0 && str[i] >= '0' && str[i] <= '9') i--;
@@ -24,13 +23,11 @@ class RabbitService {
 
         let prefix = '';
         if (existingRabbits && existingRabbits.length > 0) {
-            // Reutilizar el prefijo de la misma raza
             prefix = stripTrailingDigits(existingRabbits[0].code).toUpperCase();
         } else {
-            // Generar nuevo prefijo verificando colisiones en el galpón
             const allRabbits = await rabbitRepository.findByGalpon(galponId, { attributes: ['code'] });
             const takenPrefixes = new Set(allRabbits.map(r => stripTrailingDigits(r.code).toUpperCase()));
-            
+
             const words = raceName.trim().split(/\s+/);
             if (words.length > 1) {
                 let initialPrefix = words.map(w => w.charAt(0)).join('').toUpperCase();
@@ -50,7 +47,6 @@ class RabbitService {
             }
         }
 
-        // Generar código numérico garantizando unicidad en el galpón
         return this._generateUniqueCodeRecursive(prefix, galponId);
     }
 
@@ -76,7 +72,6 @@ class RabbitService {
     async registerRabbit(data, galponId, profileId) {
         const { name, race, sex, birthDate, weight, purpose, imageUrl } = data;
 
-        // Verificar acceso al galpón y existencia de la raza en paralelo
         const [, raceExists] = await Promise.all([
             this._assertGalponAccess(galponId, profileId),
             raceRepository.findByName(race.trim())
@@ -134,7 +129,6 @@ class RabbitService {
         const rabbit = await rabbitRepository.findById(id);
         if (!rabbit) throw new AppError('Conejo no encontrado.', 404);
 
-        // Verificar que el usuario tiene acceso al galpón
         await this._assertGalponAccess(rabbit.galponId, profileId);
 
         return rabbit;
@@ -143,20 +137,19 @@ class RabbitService {
     async getAllRabbits(galponId, profileId, filters = {}, page = 1, limit = 12) {
         if (!galponId) return createPaginatedResponse([], page, limit, 0);
 
-        // Verificar que el usuario tiene acceso al galpón
         await this._assertGalponAccess(galponId, profileId);
 
         const { limit: limitValue, offset, page: pageValue } = getPaginationParams(page, limit);
-        
+
         const where = {};
-        
+
         if (filters.search) {
             where[Op.or] = [
                 { name: { [Op.iLike]: `%${filters.search}%` } },
                 { code: { [Op.iLike]: `%${filters.search}%` } }
             ];
         }
-        
+
         if (filters.race) where.race = filters.race;
         if (filters.sex) where.sex = filters.sex;
         if (filters.purpose) where.purpose = filters.purpose;
@@ -186,7 +179,6 @@ class RabbitService {
 
     async getRabbitsByRace(raceName, galponId, profileId) {
         if (galponId) {
-            // Verificar que el usuario tiene acceso al galpón
             await this._assertGalponAccess(galponId, profileId);
             return rabbitRepository.findByRaceAndGalpon(raceName.trim(), galponId);
         }
@@ -215,7 +207,7 @@ class RabbitService {
         const cageRepository = require('../cage/cage.repository');
         const assignmentService = require('../assignment/assignment.service');
         const { Op } = require('sequelize');
-        
+
         const activeAssignment = await assignmentRepository.findActiveByRabbitId(rabbit.id);
         if (!activeAssignment) return;
 
@@ -223,21 +215,21 @@ class RabbitService {
             cageRepository.findById(activeAssignment.cageId),
             assignmentRepository.findActiveByCageId(activeAssignment.cageId)
         ]);
-        
+
         const otherRabbitIds = activeAssignments.filter(a => a.rabbitId !== rabbit.id).map(a => a.rabbitId);
-        const otherRabbits = otherRabbitIds.length > 0 
+        const otherRabbits = otherRabbitIds.length > 0
             ? await rabbitRepository.findAll({ where: { id: { [Op.in]: otherRabbitIds } } })
             : [];
-        
-        const simulatedRabbit = { 
-            ...(typeof rabbit.get === 'function' ? rabbit.get({ plain: true }) : rabbit), 
-            ...data 
+
+        const simulatedRabbit = {
+            ...(typeof rabbit.get === 'function' ? rabbit.get({ plain: true }) : rabbit),
+            ...data
         };
-        
+
         if (cage.type === 'reproducción' && simulatedRabbit.purpose === 'Engorde') {
             throw new AppError('No puedes cambiar el propósito a Engorde porque este conejo está en una jaula de reproducción. Desasígnalo primero.', 400);
         }
-        
+
         assignmentService.validateCompatibility(cage, [simulatedRabbit], otherRabbits);
     }
 
@@ -274,17 +266,14 @@ class RabbitService {
         const rabbit = await rabbitRepository.findById(id);
         if (!rabbit) throw new AppError('Conejo no encontrado.', 404);
 
-        // Verificar que el usuario tiene acceso al galpón
         await this._assertGalponAccess(rabbit.galponId, profileId);
 
-        // Si se actualiza birthDate, recalcular edad
         if (data.birthDate) {
             data.age = this.calculateAge(data.birthDate);
         }
 
         const { sexChanged, purposeChanged, birthDateChanged } = this._detectRabbitAttributeChanges(rabbit, data);
 
-        // Validar si el conejo está asignado y el cambio rompería las reglas
         await this._validateRabbitCompatibilityOnEdit(rabbit, data, sexChanged, purposeChanged, birthDateChanged);
 
         const before = {
@@ -299,7 +288,6 @@ class RabbitService {
 
         const updatedRabbit = await rabbitRepository.update(rabbit, data);
 
-        // Si el usuario cambia la fecha de nacimiento o el propósito, la curva estimada antigua se rompe.
         if (birthDateChanged || purposeChanged) {
             const growthService = require('../growth/growth.service');
             await growthService.rebuildGrowthHistory(updatedRabbit || rabbit.id);
@@ -314,7 +302,6 @@ class RabbitService {
         const rabbit = await rabbitRepository.findById(id);
         if (!rabbit) throw new AppError('Conejo no encontrado.', 404);
 
-        // Verificar acceso y asignaciones activas en paralelo
         const [, assignmentCount] = await Promise.all([
             this._assertGalponAccess(rabbit.galponId, profileId),
             Assignment.count({ where: { rabbitId: rabbit.id, status: 'asignado' } })

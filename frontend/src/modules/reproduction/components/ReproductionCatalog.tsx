@@ -35,7 +35,7 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
   const [canceling, setCanceling] = useState(false);
   const [cancelReason, setCancelReason] = useState<string>('');
   const [cancelReasonOther, setCancelReasonOther] = useState<string>('');
-  
+
   const [toRegisterBirth, setToRegisterBirth] = useState<Reproduction | null>(null);
   const [actualBirthDate, setActualBirthDate] = useState<string>('');
   const [registeringBirth, setRegisteringBirth] = useState(false);
@@ -45,14 +45,14 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
   const [selectedDetails, setSelectedDetails] = useState<Reproduction | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const lastDetailsReproduction = useRef<Reproduction | null>(null);
-  
+
   const [filterRace, setFilterRace] = useState('');
 
   const formatDateTime = formatDateString;
 
   const handleConfirmCancel = async () => {
     if (!toCancel?.id || !cancelReason) return;
-    
+
     let action: 'delete' | 'fail' = 'delete';
     let finalReason = cancelReason;
 
@@ -75,7 +75,7 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
     setCanceling(true);
     try {
       await cancelReproduction(toCancel.id, action, finalReason);
-      
+
       setToCancel(null);
       setCancelReason('');
       setCancelReasonOther('');
@@ -92,7 +92,7 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
   const handleRegisterBirth = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!toRegisterBirth || !actualBirthDate) return;
-    
+
     setRegisteringBirth(true);
     try {
       await registerBirth(toRegisterBirth.id, { actualBirthDate });
@@ -111,11 +111,11 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
       const parts = dateString.split('-');
       if (parts.length !== 3) return false;
       const birthDate = new Date(Number.parseInt(parts[0]), Number.parseInt(parts[1]) - 1, Number.parseInt(parts[2]));
-      
+
       const ecuadorDate = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Guayaquil' }));
       ecuadorDate.setHours(0, 0, 0, 0);
       birthDate.setHours(0, 0, 0, 0);
-      
+
       return ecuadorDate >= birthDate;
   };
 
@@ -127,7 +127,7 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
     today.setHours(0, 0, 0, 0);
     birthDate.setHours(0, 0, 0, 0);
     const daysLeft = Math.ceil((birthDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-    const days = 30 - daysLeft; // 30 = periodo estandar de gestacion
+    const days = 30 - daysLeft;
     return { days: Math.max(0, days), daysLeft: Math.max(0, daysLeft) };
   };
 
@@ -194,9 +194,9 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
           {paginatedGroups.map(group => (
-            <CageGroupCard 
-              key={group.cageNumber} 
-              cageNumber={group.cageNumber} 
+            <CageGroupCard
+              key={group.cageNumber}
+              cageNumber={group.cageNumber}
               cageType={group.cageType}
               headerBadge={
                 <span className="px-2.5 py-0.5 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 text-xs font-medium rounded-full whitespace-nowrap">
@@ -245,7 +245,7 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
                 />
 
                 {isExpanded && (
-                  <div 
+                  <div
                     className="mt-3 flex flex-col gap-2 animate-in fade-in slide-in-from-top-1 duration-150"
                   >
                     {(canCreate || canUpdate) && (
@@ -301,7 +301,6 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
         />
       )}
 
-      {/* Modal de Cancelación/Eliminación */}
       <Dialog
         open={!!toCancel}
         onClose={() => {
@@ -324,7 +323,7 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
               Selecciona el motivo por el cual se cancela la gestación. Si se debe a no preñez o error de registro, el proceso se descartará; si ocurrió un aborto u otra complicación, quedará en el historial como fallido.
             </p>
           </div>
-          
+
           <div className="space-y-4">
             <Select
               label="Razón de cancelación"
@@ -367,8 +366,8 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
             }}>
               Cerrar
             </Button>
-            <Button 
-              variant="danger" 
+            <Button
+              variant="danger"
               onClick={handleConfirmCancel}
               disabled={!cancelReason || (cancelReason === 'otro' && !cancelReasonOther.trim()) || canceling}
               loading={canceling}
@@ -379,7 +378,6 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
         </div>
       </Dialog>
 
-      {/* Modal de Registro de Parto */}
       <Dialog
         open={!!toRegisterBirth}
         onClose={() => {
@@ -396,7 +394,7 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
           <p className="text-sm text-muted">
             Ingresa la fecha real del parto. La coneja pasará a la fase de lactancia por un mes aproximado.
           </p>
-          
+
           <div>
             <Input
               label="Fecha de Parto"
@@ -404,7 +402,7 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
               required
               value={actualBirthDate}
               onChange={(e) => setActualBirthDate(e.target.value)}
-              max={new Date().toISOString().split('T')[0]} // Max today
+              max={new Date().toISOString().split('T')[0]}
             />
           </div>
 
@@ -412,9 +410,9 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
             <Button type="button" variant="outline" disabled={registeringBirth} onClick={() => { setToRegisterBirth(null); setActualBirthDate(''); }}>
               Cancelar
             </Button>
-            <Button 
-              type="submit" 
-              variant="primary" 
+            <Button
+              type="submit"
+              variant="primary"
               disabled={!actualBirthDate || registeringBirth}
               loading={registeringBirth}
             >
@@ -425,7 +423,6 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
         </form>
       </Dialog>
 
-      {/* Modal de Detalles de Gestación */}
       <Dialog
         open={!!selectedDetails}
         onClose={() => setSelectedDetails(null)}
@@ -444,7 +441,6 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
             <div className="space-y-4">
               <ReproductionPairSection reproduction={selectedDetails} />
 
-              {/* Cronograma de Fechas */}
               <div className="p-3.5 rounded-xl border border-default bg-theme-surface/50 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between pb-2 border-b border-default/50">
                   <span className="text-muted flex items-center gap-1.5 font-medium">
@@ -474,7 +470,6 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
                 </div>
               </div>
 
-              {/* Botones de Acción */}
               <div className="flex flex-row gap-3 pt-3 border-t border-default/50">
                 {canDelete && (
                   <Button

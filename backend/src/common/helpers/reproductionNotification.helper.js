@@ -1,9 +1,6 @@
 const { FarmMember, Notification, Profile } = require('../../domain/models');
 const reproductionRepository = require('../../modules/reproduction/reproduction.repository');
 
-/**
- * Notifies the owner when a worker manually advances a reproduction phase.
- */
 async function notifyOwnerOnManualPhaseChange(profileId, galponId, reproductionId, newPhase, newPhaseName) {
     try {
         const [workerMember, ownerMember, rep] = await Promise.all([
@@ -21,7 +18,7 @@ async function notifyOwnerOnManualPhaseChange(profileId, galponId, reproductionI
             const code = rep?.female?.code || 'N/A';
             const femaleLabel = rep?.female?.name ? `${rep.female.name} - ${code}` : code;
             const workerName = workerMember.profile?.fullName || workerMember.profile?.username || 'Un trabajador';
-            
+
             await Notification.create({
                 profileId: ownerMember.profileId,
                 type: 'info',
@@ -51,9 +48,9 @@ async function _notifyWorkersForPhaseChange(WorkerPermission, WorkerCage, Notifi
                 where: { farmMemberId: worker.id, cageId }
             })
         ]);
-        
+
         if (!hasPermission || !isAssigned) return;
-        
+
         await Notification.create({
             profileId: worker.profileId,
             type: 'info',
@@ -64,9 +61,6 @@ async function _notifyWorkersForPhaseChange(WorkerPermission, WorkerCage, Notifi
     }));
 }
 
-/**
- * Notifies the owner and relevant workers when the cron automatically advances a reproduction phase.
- */
 async function notifyAutomatedPhaseChange(rep, newPhase, newPhaseName) {
     try {
         const { WorkerPermission, WorkerCage, Notification } = require('../../domain/models');

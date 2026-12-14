@@ -1,16 +1,10 @@
 const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
 
-/**
- * Obtiene la dirección IP real del cliente considerando proxies confiables
- */
 const getClientIp = (req) => {
     return req.ip || req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress || '127.0.0.1';
 };
 
-/**
- * Extrae de forma segura y síncrona el UUID del usuario desde el JWT sin consultar base de datos
- */
 const extractUserIdFromAuthHeader = (authHeader) => {
     if (!authHeader || typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
         return null;
@@ -31,11 +25,6 @@ const extractUserIdFromAuthHeader = (authHeader) => {
     return null;
 };
 
-/**
- * Limitador general de la API: 2000 peticiones cada 15 minutos por usuario individual
- * Si el usuario está autenticado, su cuota es personal e independiente de la IP compartida.
- * Si es una petición anónima o sin sesión, se contabiliza por su IP.
- */
 const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutos
     max: 2000,
@@ -55,10 +44,6 @@ const apiLimiter = rateLimit({
     legacyHeaders: false
 });
 
-/**
- * Limitador para intentos de autenticación: 5 intentos cada 15 minutos
- * Aísla por cuenta y por IP: si un trabajador falla 5 veces su contraseña, no bloquea al propietario ni a los demás en el mismo Wi-Fi.
- */
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutos
     max: 5,
@@ -79,10 +64,6 @@ const authLimiter = rateLimit({
     legacyHeaders: false
 });
 
-/**
- * Limitador para registros de nuevas cuentas: 3 intentos cada 30 minutos
- * Aísla por correo y por IP para evitar denegación de servicio a usuarios legítimos.
- */
 const registerLimiter = rateLimit({
     windowMs: 30 * 60 * 1000, // 30 minutos
     max: 3,

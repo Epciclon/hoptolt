@@ -6,13 +6,13 @@ const { validateWorkerAssignedCages, fetchPaginatedGalponRecords } = require('..
 class DewormingService {
     _validateSingleDeworming(rabbitId, params, dewormingErrors) {
         const { rabbitMap, assignmentSet, lactatingSet, prevDewMap, galponId, dewormingPeriod, currentDate } = params;
-        
+
         const rabbit = rabbitMap.get(rabbitId);
         if (!rabbit) {
             dewormingErrors.push(`El conejo con ID ${rabbitId} no existe.`);
             return;
         }
-        
+
         const rabbitLabel = rabbit.name ? `${rabbit.name} - ${rabbit.code}` : rabbit.code;
         if (rabbit.galponId !== galponId) {
             dewormingErrors.push(`El conejo ${rabbitLabel} no pertenece al galpón activo.`);
@@ -33,7 +33,7 @@ class DewormingService {
         if (lastDeworming) {
             const lastDate = new Date(lastDeworming.dewormingDate);
             const daysSinceLast = Math.floor((currentDate - lastDate) / (1000 * 60 * 60 * 24));
-            
+
             if (daysSinceLast < dewormingPeriod) {
                 const daysRemaining = dewormingPeriod - daysSinceLast;
                 dewormingErrors.push(
@@ -60,7 +60,6 @@ class DewormingService {
         const { Op } = require('sequelize');
         const { Rabbit, Assignment, Reproduction, Deworming } = require('../../domain/models');
 
-        // Precarga masiva concurrente en un solo bloque paralelo
         const [membership, galpon, rabbits, assignments, lactatingReps, previousDewormings] = await Promise.all([
             FarmMember.findOne({
                 where: { profileId, galponId, status: 'active' }
@@ -95,21 +94,20 @@ class DewormingService {
 
         const prevDewMap = new Map();
         previousDewormings.forEach(d => {
-            if (!prevDewMap.has(d.rabbitId)) prevDewMap.set(d.rabbitId, d); // Solo necesitamos el último (por DESC)
+            if (!prevDewMap.has(d.rabbitId)) prevDewMap.set(d.rabbitId, d);
         });
 
         const currentDate = new Date();
 
         this._validateDewormings({ rabbitIds, rabbitMap, assignmentSet, lactatingSet, prevDewMap, galponId, dewormingPeriod, currentDate });
 
-        // Si todos pasan la validación, registrar todos concurrentemente
         const toCreate = rabbitIds.map(rabbitId => ({
             rabbitId,
             dewormingDate: new Date(),
             galponId,
             profileId
         }));
-        
+
         const createdDewormings = await Promise.all(toCreate.map(data => dewormingRepository.create(data)));
 
         const { notifyOwnerOnWorkerAction } = require('../../common/helpers/notification.helper');

@@ -16,7 +16,6 @@ interface FeedingCatalogProps {
 
 const FOOD_TYPES_STORAGE_KEY = 'feeding_selected_food_types';
 
-// Formatters para Ecuador
 const ecuadorDateFormatter = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Guayaquil',
   year: 'numeric', month: '2-digit', day: '2-digit'
@@ -39,15 +38,15 @@ const getEcuadorDateString = (date: Date) => {
 const formatDateTime = (dateString: string) => {
   const date = new Date(dateString);
   const ecuadorDate = new Date(date.toLocaleString('en-US', { timeZone: 'America/Guayaquil' }));
-  const formattedDate = ecuadorDate.toLocaleDateString('es-EC', { 
-    day: '2-digit', 
-    month: '2-digit', 
-    year: 'numeric' 
+  const formattedDate = ecuadorDate.toLocaleDateString('es-EC', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
   });
-  const formattedTime = ecuadorDate.toLocaleTimeString('es-EC', { 
-    hour: '2-digit', 
-    minute: '2-digit', 
-    hour12: true 
+  const formattedTime = ecuadorDate.toLocaleTimeString('es-EC', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
   });
   return `${formattedDate} ${formattedTime}`;
 };
@@ -87,9 +86,9 @@ function FeedingProgressStats({
             <span className="text-emerald-600 font-semibold">{uniqueCagesMorning} / {totalCages} Jaulas</span>
           </div>
           <div className="w-full bg-theme-surface border border-default rounded-full h-2">
-            <div 
-              className="bg-emerald-500 h-2 rounded-full transition-all duration-500" 
-              style={{ width: `${Math.min(morningPercentage, 100)}%` }} 
+            <div
+              className="bg-emerald-500 h-2 rounded-full transition-all duration-500"
+              style={{ width: `${Math.min(morningPercentage, 100)}%` }}
             />
           </div>
         </div>
@@ -99,15 +98,14 @@ function FeedingProgressStats({
             <span className="text-orange-600 font-semibold">{uniqueCagesAfternoon} / {totalCages} Jaulas</span>
           </div>
           <div className="w-full bg-theme-surface border border-default rounded-full h-2">
-            <div 
-              className="bg-orange-500 h-2 rounded-full transition-all duration-500" 
-              style={{ width: `${Math.min(afternoonPercentage, 100)}%` }} 
+            <div
+              className="bg-orange-500 h-2 rounded-full transition-all duration-500"
+              style={{ width: `${Math.min(afternoonPercentage, 100)}%` }}
             />
           </div>
         </div>
       </div>
 
-      {/* Jaulas pendientes de alimentar en el turno actual */}
       {pendingCagesThisShift.length > 0 && (
         <div className="mt-5 pt-4 border-t border-default flex flex-col gap-2">
           <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
@@ -180,7 +178,7 @@ export function FeedingCatalog({ onSuccess }: Readonly<FeedingCatalogProps>) {
   const [justification, setJustification] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [cagesWithIssue, setCagesWithIssue] = useState<Array<{ cageNumber: number; cageType: string; feedingsToday: number }>>([]);
-  
+
   const foodDropdownRef = useRef<HTMLDivElement>(null);
 
   const currentEcuadorShift = (() => {
@@ -248,7 +246,7 @@ export function FeedingCatalog({ onSuccess }: Readonly<FeedingCatalogProps>) {
     }
 
     const cagesWithIssueList = checkJustificationRequired();
-    
+
     if (cagesWithIssueList.length > 0) {
       setCagesWithIssue(cagesWithIssueList);
       setShowJustificationModal(true);
@@ -305,11 +303,10 @@ export function FeedingCatalog({ onSuccess }: Readonly<FeedingCatalogProps>) {
     return () => document.removeEventListener('pointerdown', handleClickOutside as EventListener);
   }, []);
 
-  const filteredFoodTypes = foodTypes.filter(f => 
+  const filteredFoodTypes = foodTypes.filter(f =>
     f.toLowerCase().includes(foodSearch.toLowerCase()) && !selectedFoodTypes.includes(f)
   );
 
-  // Estadísticas del día
   const feedingsToday = useMemo(() => {
     return feedings.filter(f => {
       const fd = new Date(f.feedingDate);
@@ -330,7 +327,6 @@ export function FeedingCatalog({ onSuccess }: Readonly<FeedingCatalogProps>) {
   const morningPercentage = totalCages > 0 ? (uniqueCagesMorning / totalCages) * 100 : 0;
   const afternoonPercentage = totalCages > 0 ? (uniqueCagesAfternoon / totalCages) * 100 : 0;
 
-  // Jaulas pendientes en el turno actual
   const fedCageIdsThisShift = useMemo(() => {
     return new Set(
       feedingsToday
@@ -349,8 +345,7 @@ export function FeedingCatalog({ onSuccess }: Readonly<FeedingCatalogProps>) {
 
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-300 w-full">
-      
-      {/* Sección de Estadísticas */}
+
       <FeedingProgressStats
         uniqueCagesMorning={uniqueCagesMorning}
         uniqueCagesAfternoon={uniqueCagesAfternoon}
@@ -430,10 +425,10 @@ export function FeedingCatalog({ onSuccess }: Readonly<FeedingCatalogProps>) {
       </div>
 
       <div className="flex justify-end mb-2">
-        <Button 
-          type="button" 
+        <Button
+          type="button"
           variant={selectedCageNumbers.length === cageGroups.length && cageGroups.length > 0 ? 'success' : 'secondary'}
-          size="sm" 
+          size="sm"
           onClick={selectAllCages}
         >
           {selectedCageNumbers.length === cageGroups.length && cageGroups.length > 0
@@ -521,7 +516,7 @@ export function FeedingCatalog({ onSuccess }: Readonly<FeedingCatalogProps>) {
             El sistema permite un registro de alimentación sin justificación por turno en cada jaula. Al registrar un alimento adicional en el turno de la <strong>{currentEcuadorShift}</strong>, se requiere ingresar una justificación.
           </p>
         </div>
-        
+
         <div className="mb-3">
           <p className="text-sm font-medium text-main mb-1.5">Jaulas con observaciones en este turno:</p>
           <ul className="text-sm text-main max-h-36 overflow-y-auto bg-card border border-default rounded-md p-2 divide-y divide-default">
@@ -535,7 +530,7 @@ export function FeedingCatalog({ onSuccess }: Readonly<FeedingCatalogProps>) {
             ))}
           </ul>
         </div>
-        
+
         <div className="mb-4">
           <label htmlFor="justificationInput" className="block text-sm font-medium text-main mb-1.5">Justificación</label>
           <textarea
@@ -548,14 +543,14 @@ export function FeedingCatalog({ onSuccess }: Readonly<FeedingCatalogProps>) {
           />
         </div>
         <div className="flex gap-2 justify-end">
-          <Button 
-            variant="secondary" 
+          <Button
+            variant="secondary"
             onClick={handleCancelJustification}
             disabled={isSubmitting}
           >
             Cancelar
           </Button>
-          <Button 
+          <Button
             onClick={() => submitFeeding(justification || 'Alimentación normal')}
             loading={isSubmitting}
             disabled={!justification.trim() || isSubmitting}

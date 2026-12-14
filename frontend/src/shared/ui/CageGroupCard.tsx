@@ -25,7 +25,7 @@ export function CageGroupCard({
 }: Readonly<CageGroupCardProps>) {
   const isSelectable = !!onCageClick;
   const [expanded, setExpanded] = useState(false);
-  
+
   const childrenArray = Children.toArray(children);
   const hasManyChildren = childrenArray.length > 3;
   const visibleChildren = expanded ? childrenArray : childrenArray.slice(0, 3);
@@ -41,7 +41,6 @@ export function CageGroupCard({
         })()
       )}
     >
-      {/* Invisible button for full-card click accessibility without nested buttons */}
       {isSelectable && onCageClick && (
         <button
           type="button"

@@ -18,9 +18,8 @@ const toReproductionDTO = (reproduction) => {
     const male = reproduction.male || null;
 
     let profileName = 'N/A';
-    // El cron solo mueve a 'gestacion' o 'lactancia'
     const systemCanDoThis = ['gestacion', 'lactancia'].includes(reproduction.status);
-    
+
     if (reproduction.updatedBySystem && systemCanDoThis) {
         profileName = 'Sistema Hoptolt';
     } else if (reproduction.profile) {

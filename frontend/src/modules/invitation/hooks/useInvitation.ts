@@ -12,7 +12,6 @@ export function useInvitation() {
   const { role } = usePermissions();
   const isOwner = role === 'owner';
 
-  // Query: Fetch Pending Invitations for me
   const {
     data: pendingInvitations = [],
     isLoading: loadingPending,
@@ -23,7 +22,6 @@ export function useInvitation() {
     queryFn: () => invitationService.getMyPendingInvitations(),
   });
 
-  // Query: Fetch Invitations by Galpon (solo para propietarios)
   const {
     data: galponInvitations = [],
     isLoading: loadingGalpon,
@@ -37,7 +35,7 @@ export function useInvitation() {
 
   const invitations = [...pendingInvitations, ...galponInvitations].filter((v, i, a) => a.findIndex(t => (t.id === v.id)) === i);
   const loading = loadingPending || loadingGalpon;
-  
+
   let error = null;
   if (errorPending) {
     error = (errorPending as Error).message;
@@ -61,7 +59,6 @@ export function useInvitation() {
     mutationFn: (token: string) => invitationService.acceptInvitation(token),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['invitations'] });
-      // Invalidate farm member data as well since a new member joined
       queryClient.invalidateQueries({ queryKey: ['myMemberships'] });
       queryClient.invalidateQueries({ queryKey: ['workers'] });
     },

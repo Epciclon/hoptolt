@@ -32,14 +32,12 @@ export function usePermissions() {
 
   const role = user?.role || null;
 
-  // Extraer los nombres de los módulos que tienen permiso de lectura activo
   const permissions = useMemo(() => {
     return user?.permissions
       ?.filter(p => p.canRead)
       .map(p => p.moduleName.toLowerCase()) || [];
   }, [user]);
 
-  // Función para verificar si tiene permiso para un módulo específico (soporta alias en español e inglés)
   const hasPermission = useCallback((moduleName: string): boolean => {
     if (role === 'owner' || permissions.includes('all')) return true;
     const lower = moduleName.toLowerCase();
@@ -47,7 +45,6 @@ export function usePermissions() {
     return permissions.some(p => targetAliases.includes(p));
   }, [role, permissions]);
 
-  // Función para verificar una acción específica (canRead, canCreate, canUpdate, canDelete)
   const can = useCallback((moduleName: string, action: 'canRead' | 'canCreate' | 'canUpdate' | 'canDelete'): boolean => {
     if (role === 'owner') return true;
     const lower = moduleName.toLowerCase();
@@ -58,5 +55,3 @@ export function usePermissions() {
 
   return { permissions, role, loading, hasPermission, can };
 }
-
-

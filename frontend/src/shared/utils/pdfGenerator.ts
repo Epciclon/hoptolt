@@ -18,14 +18,12 @@ export interface GeneratePDFOptions {
 export const generatePDF = ({ title, subtitle, columns, data, filename, action = 'save' }: GeneratePDFOptions) => {
     const doc = new jsPDF();
 
-    // Add title
     doc.setFontSize(16);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(40);
     const pageWidth = doc.internal.pageSize.width;
     doc.text(title, pageWidth / 2, 22, { align: 'center' });
 
-    // Add subtitle if provided
     let startY = 32;
     if (subtitle) {
         doc.setFontSize(10);
@@ -38,7 +36,6 @@ export const generatePDF = ({ title, subtitle, columns, data, filename, action =
         startY = 34 + (lines.length * 6);
     }
 
-    // Add table
     autoTable(doc, {
         head: [columns.map(col => col.header)],
         body: data.map(item => columns.map(col => item[col.dataKey] ?? 'N/A')),
@@ -53,7 +50,6 @@ export const generatePDF = ({ title, subtitle, columns, data, filename, action =
         return doc.output('datauristring');
     }
 
-    // Save PDF
     if (filename) {
         doc.save(`${filename}.pdf`);
     }

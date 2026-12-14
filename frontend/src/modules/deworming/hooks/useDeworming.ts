@@ -5,15 +5,12 @@ import { dewormingService } from '../services/deworming.service';
 import { assignmentService } from '@/modules/assignments/services/assignment.service';
 import { useActiveGalpon } from '@/modules/galpones/hooks/useActiveGalpon';
 
-
 export function useDeworming(filters?: { profileId?: string; date?: string; includeAssignedRabbits?: boolean }) {
   const queryClient = useQueryClient();
   const { activeGalpon } = useActiveGalpon();
   const galponId = activeGalpon?.id || 'none';
   const includeAssignedRabbits = filters?.includeAssignedRabbits !== false;
 
-
-  // Query: Fetch Dewormings
   const {
     data: dewormings = [],
     isLoading: loadingDewormings,
@@ -31,7 +28,6 @@ export function useDeworming(filters?: { profileId?: string; date?: string; incl
     },
   });
 
-  // Query: Fetch Assigned Rabbits
   const {
     data: assignedRabbits = [],
     isLoading: loadingRabbits,
@@ -42,7 +38,6 @@ export function useDeworming(filters?: { profileId?: string; date?: string; incl
     enabled: includeAssignedRabbits,
   });
 
-  // Query: Fetch Deworming Period
   const {
     data: dewormingPeriodData,
     isLoading: loadingPeriod,
@@ -62,7 +57,6 @@ export function useDeworming(filters?: { profileId?: string; date?: string; incl
   }
   const error = errorStr;
 
-  // Mutation: Create Deworming
   const createDewormingMutation = useMutation({
     mutationFn: (payload: { rabbitIds: number[] }) => dewormingService.create(payload),
     onSuccess: () => {

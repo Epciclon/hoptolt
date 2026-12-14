@@ -336,7 +336,6 @@ export function AssignRabbitForm({ onSuccess, onCancel }: Readonly<AssignRabbitF
         </div>
       ) : (
         <div className="flex flex-col gap-4 animate-in slide-in-from-right-4 duration-300">
-          {/* Header con botón de volver */}
           <div className="flex items-center gap-3 border-b border-strong pb-3">
             <button
               type="button"
@@ -355,7 +354,6 @@ export function AssignRabbitForm({ onSuccess, onCancel }: Readonly<AssignRabbitF
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Columna Izquierda: Inventario de Conejos */}
             <div className="flex flex-col gap-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-main">Selecciona los conejos</h3>
@@ -384,11 +382,9 @@ export function AssignRabbitForm({ onSuccess, onCancel }: Readonly<AssignRabbitF
               </div>
             </div>
 
-            {/* Columna Derecha: Ocupantes actuales + La Jaula y Guardar (Carrito) */}
             <div className="flex flex-col gap-4">
               <div className="border border-strong rounded-xl bg-card overflow-hidden shadow-sm flex flex-col h-full" style={{ maxHeight: 'calc(60vh + 100px)' }}>
                 <div className="p-4 flex-1 overflow-y-auto space-y-4">
-                  {/* Lista de conejos seleccionados */}
                   <div>
                     <h4 className="text-sm font-semibold text-main mb-3">Conejos a asignar:</h4>
                     {selectedRabbits.length === 0 ? (
@@ -438,7 +434,6 @@ export function AssignRabbitForm({ onSuccess, onCancel }: Readonly<AssignRabbitF
                   )}
                 </div>
 
-                {/* Footer Guardar */}
                 <div className="p-4 border-t border-strong bg-theme-hover flex flex-col gap-2">
                   <Button
                     type="submit"

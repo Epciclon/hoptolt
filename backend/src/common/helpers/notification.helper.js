@@ -79,18 +79,6 @@ async function createNewWorkerNotification({ ownerProfileId, profileId, workerNa
     });
 }
 
-/**
- * Notifica al dueño del galpón cuando un trabajador registra una acción.
- * Consolida las actividades dentro del mismo módulo para evitar saturar con múltiples notificaciones.
- * Regla de estilo: CERO paréntesis, datos clave en negrilla adaptativa (**).
- *
- * @param {string} profileId - ID del perfil del trabajador que realiza la acción.
- * @param {number} galponId - ID del galpón.
- * @param {string} moduleName - Nombre interno del módulo (ej: 'feeding', 'cleaning').
- * @param {string} moduleLabel - Nombre visible del módulo (ej: 'Alimentación', 'Limpieza').
- * @param {number} itemCount - Cantidad de elementos registrados (ej: número de jaulas o conejos).
- * @param {string} unitName - Unidad registrada ('jaula', 'conejo', 'caso').
- */
 async function notifyOwnerOnWorkerAction(profileId, galponId, moduleName, moduleLabel, itemCount = 1, unitName = 'jaula') {
     try {
         const [workerMember, ownerMember] = await Promise.all([
@@ -107,7 +95,6 @@ async function notifyOwnerOnWorkerAction(profileId, galponId, moduleName, module
             const workerName = workerMember.profile?.fullName || workerMember.profile?.username || 'Un trabajador';
             const safeCount = Math.max(1, Number(itemCount) || 1);
 
-            // Buscar si ya existe una notificación no leída de este módulo y galpón hoy
             const todayStart = new Date();
             todayStart.setHours(0, 0, 0, 0);
 

@@ -6,7 +6,7 @@ const { galponContext } = require('../../common/middlewares/galponContext');
 const { requirePermission } = require('../../common/middlewares/authorization.middleware');
 const { authenticate } = require('../../common/middlewares/auth.middleware');
 
-router.use('/genealogies', authenticate); // Protect all routes in this router
+router.use('/genealogies', authenticate);
 
 router.post('/genealogies', requirePermission('genealogy', 'canCreate'), galponContext, validateRegisterGenealogy, genealogyController.registerGenealogy);
 router.get('/genealogies', requirePermission('genealogy', 'canRead'), galponContext, genealogyController.getAllGenealogies);

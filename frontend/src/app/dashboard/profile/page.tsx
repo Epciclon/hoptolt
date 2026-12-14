@@ -347,7 +347,6 @@ export default function ProfilePage() {
         </div>
 
         <div className="flex flex-col md:flex-row bg-card min-h-[calc(100vh-12rem)]">
-          {/* Navigation Tabs */}
           <div className="w-full md:w-64 shrink-0 p-4 md:p-6 md:border-r border-default bg-card">
             <nav className="flex flex-row md:flex-col gap-2 overflow-x-auto pb-2 md:pb-0 hide-scrollbar">
               <button
@@ -392,7 +391,6 @@ export default function ProfilePage() {
             </nav>
           </div>
 
-          {/* Tab Content Area */}
           <div className="flex-1 p-4 sm:p-6 md:p-8 pb-24 sm:pb-8 bg-card">
             {activeTab === 'personal' && (
               <ProfilePersonalForm

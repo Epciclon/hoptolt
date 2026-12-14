@@ -34,7 +34,7 @@ class CleaningService {
                 galponId,
                 profileId,
                 rabbitsSnapshot,
-                responsibleName // Propiedad temporal para construir el JSON después
+                responsibleName
             });
         }
         return toCreate;
@@ -50,7 +50,6 @@ class CleaningService {
         const { Profile, Cage, WorkerCage, Assignment, Rabbit, Notification } = require('../../domain/models');
         const { Op } = require('sequelize');
 
-        // Precarga concurrente en paralelo
         const [profile, membership, cages, assignments] = await Promise.all([
             Profile.findByPk(profileId),
             FarmMember.findOne({
@@ -65,7 +64,7 @@ class CleaningService {
 
         if (!profile) throw new AppError('Usuario no encontrado.', 404);
         if (!membership) throw new AppError('No tienes acceso a este galpón.', 403);
-        
+
         const responsibleName = this._getResponsibleName(profile);
 
         const cageMap = new Map();
@@ -89,8 +88,7 @@ class CleaningService {
         const processedCageIds = [];
         const toCreate = this._buildCleaningPayloads({ cageIds, cageMap, assignmentsMap, workerCagesSet, membership, galponId, profileId, responsibleName });
 
-        // Inserción masiva/concurrente
-        const createdRecords = await Promise.all(toCreate.map(data => 
+        const createdRecords = await Promise.all(toCreate.map(data =>
             cleaningRepository.create({
                 cageId: data.cageId,
                 cageNumber: data.cageNumber,
@@ -101,7 +99,6 @@ class CleaningService {
             })
         ));
 
-        // Formateo de respuesta
         for (let i = 0; i < createdRecords.length; i++) {
             const cleaningJson = createdRecords[i].toJSON();
             cleaningJson.responsible = toCreate[i].responsibleName;
@@ -110,7 +107,6 @@ class CleaningService {
             processedCageIds.push(toCreate[i].cageId);
         }
 
-        // Limpieza de advertencias y notificación en background para no bloquear la respuesta
         this._bulkClearCleaningWarnings(processedCageIds, galponId, Notification).catch(err => console.error("Error clearing warnings:", err));
 
         const { notifyOwnerOnWorkerAction } = require('../../common/helpers/notification.helper');
@@ -125,15 +121,12 @@ class CleaningService {
         let dataObj = typeof w.data === 'string' ? JSON.parse(w.data) : w.data;
         if (dataObj?.type !== 'cleaning_warning') return;
 
-        // Caso 1: Notificación agrupada con lista de jaulas pendientes
         if (Array.isArray(dataObj.pendingCages)) {
             const remainingCages = dataObj.pendingCages.filter(c => !cleanedSet.has(Number(c.cageId)));
 
             if (remainingCages.length === 0) {
-                // Todas las jaulas fueron limpiadas: eliminar alerta
                 await w.destroy();
             } else if (remainingCages.length < dataObj.pendingCages.length) {
-                // Se limpiaron algunas: actualizar la lista dinámicamente
                 const count = remainingCages.length;
                 const newMessage = count === 1
                     ? `Tienes 1 jaula con 3 o más días de ocupación sin limpieza en tu galpón. ¡Por favor realiza la limpieza lo antes posible!`
@@ -148,7 +141,7 @@ class CleaningService {
                     }
                 });
             }
-        } 
+        }
         // Caso 2: Notificación legacy individual
         else if (dataObj.cageId && cleanedSet.has(Number(dataObj.cageId))) {
             await w.destroy();
@@ -174,7 +167,6 @@ class CleaningService {
     async getCleanings(galponId, profileId, page = 1, limit = 10, filters = {}) {
         if (!galponId) return createPaginatedResponse([], page, limit, 0);
 
-        // Verificar que el usuario tiene acceso al galpón
         const membership = await FarmMember.findOne({
             where: { profileId, galponId, status: 'active' }
         });
@@ -190,9 +182,9 @@ class CleaningService {
         }
 
         const { limit: limitValue, offset, page: pageValue } = getPaginationParams(page, limit);
-        
+
         const queryOptions = filters.all ? {} : { limit: limitValue, offset };
-        
+
         const [cleanings, total] = await Promise.all([
             cleaningRepository.findByGalponId(galponId, queryOptions, cageIds, filters),
             cleaningRepository.countByGalponId(galponId, cageIds, filters)
@@ -216,7 +208,7 @@ class CleaningService {
             } else if (plain.Cage?.assignments) {
                 rabbits = plain.Cage.assignments.map(a => a.rabbit).filter(Boolean);
             }
-            delete plain.Cage; // Clean up just in case
+            delete plain.Cage;
 
             return {
                 ...plain,

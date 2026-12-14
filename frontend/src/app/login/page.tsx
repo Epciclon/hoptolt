@@ -77,7 +77,6 @@ export default function LoginPage() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 lg:space-y-5 animate-fade-in-right" style={{ animationDelay: '0.4s' }} aria-busy={isBusy}>
 
-        {/* Usuario o Email */}
         <div>
           <label htmlFor="identifier" className="block text-sm font-semibold text-main mb-1.5">
             Usuario o Correo Electrónico
@@ -100,7 +99,6 @@ export default function LoginPage() {
           )}
         </div>
 
-        {/* Contraseña */}
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
             <label htmlFor="password" className="block text-sm font-semibold text-main">Contraseña</label>

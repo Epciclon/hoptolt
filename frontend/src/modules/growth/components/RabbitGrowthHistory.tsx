@@ -89,8 +89,7 @@ export function RabbitGrowthHistory({
       </div>
 
       <div className="w-full relative pl-2.5 sm:pl-6 border-l-2 border-primary-200 dark:border-primary-900/50 space-y-4 sm:space-y-6 py-2 ml-1 sm:ml-3">
-        
-        {/* Siempre mostramos el "Peso y Edad Actual" arriba */}
+
         <div className="w-full relative">
           <div className="absolute -left-[17px] sm:-left-[35px] bg-theme-surface p-0.5 sm:p-1 rounded-full border-2 border-primary-500">
             <div className="w-2.5 h-2.5 sm:w-4 sm:h-4 rounded-full bg-primary-500" />
@@ -113,7 +112,7 @@ export function RabbitGrowthHistory({
             const diffTime = Math.abs(date.getTime() - birthDate.getTime());
             const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
             const months = Math.floor(diffDays / 30);
-            
+
             if (months > 0) {
               ageText = `A los ${months} meses de edad`;
             } else {
@@ -123,9 +122,8 @@ export function RabbitGrowthHistory({
 
           return (
             <div key={growth.id} className="w-full relative">
-              {/* Timeline dot */}
               <div className="absolute -left-[18px] sm:-left-[35px] w-3 h-3 sm:w-4 sm:h-4 rounded-full border-2 sm:border-4 border-white dark:border-theme-surface shadow-sm flex items-center justify-center bg-slate-300 dark:bg-slate-700" />
-              
+
               <div className="w-full bg-card rounded-xl border p-2.5 sm:p-4 shadow-sm transition-all border-default hover:border-strong overflow-hidden">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
                   <div className="flex items-start sm:items-center gap-2.5 sm:gap-4 min-w-0">

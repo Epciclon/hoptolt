@@ -1,9 +1,3 @@
-/**
- * Generador de nombres para conejos (Repertorio Masivo de Nombres Únicos).
- * Provee cientos de opciones de nombres de una sola palabra, 
- * evitando adjetivos de personalidad para que el nombre sea neutral y bonito.
- */
-
 const crypto = require('node:crypto');
 
 const nombresMachos = [
@@ -39,7 +33,6 @@ const nombresMachos = [
     'Tom', 'Jerry', 'Porky', 'Daffy', 'Sylvester', 'Tweety', 'Wile', 'Road',
     'Runner', 'Speedy', 'Gonzales', 'Foghorn', 'Leghorn', 'Pepe', 'Le', 'Pew',
     'Marvin', 'Martian', 'Taz', 'Elmer', 'Fudd', 'Yosemite', 'Sam', 'Gossamer',
-    // Cientos de adiciones nuevas machos:
     'Rocco', 'Dante', 'Ares', 'Snoopy', 'Scooby', 'Scrappy', 'Dogo', 'Golfo',
     'Goliath', 'Gunter', 'Hans', 'Otto', 'Boris', 'Igor', 'Klaus', 'Fritz',
     'Bacon', 'Bagel', 'Waffle', 'Pancake', 'Noodle', 'Macaroni', 'Taco', 'Nacho',
@@ -89,7 +82,6 @@ const nombresHembras = [
     'Gna', 'Sol', 'Bil', 'Jord', 'Rind', 'Gerd', 'Gunnlod', 'Grid', 'Jarnsaxa',
     'Thrud', 'Hnoss', 'Gersemi', 'Valkyrie', 'Brynhild', 'Gudrun', 'Sigrdrifa',
     'Svava', 'Kara', 'Hervor', 'Alfhild', 'Auda', 'Bera', 'Doda', 'Edda',
-    // Cientos de adiciones nuevas hembras:
     'Frida', 'Mafalda', 'Matilda', 'Heidi', 'Pippi', 'Coraline', 'Alicia',
     'Dorothy', 'Wendy', 'Campanita', 'Tinkerbell', 'Ariel', 'Bella', 'Jasmine',
     'Pocahontas', 'Mulan', 'Tiana', 'Rapunzel', 'Merida', 'Moana', 'Elsa',

@@ -56,7 +56,6 @@ const childIcons: Record<string, React.ElementType> = {
   'Reproducción y Parto': Heart, 'Gestionar Usuarios': User,
 };
 
-// Mapeo de nombres de menú a nombres de módulos de permisos
 const menuToPermissionMap: Record<string, string> = {
   'Jaulas': 'cages',
   'Razas': 'races',
@@ -89,51 +88,40 @@ export function Sidebar({ collapsed, onToggle }: Readonly<SidebarProps>) {
   };
 
   const isActive = (href: string) => {
-    // /dashboard (Inicio) must be an exact match so it doesn't highlight on sub-pages
     if (href === '/dashboard') return pathname === '/dashboard';
     return pathname === href || pathname.startsWith(href + '/');
   };
 
-  // Filtrar items del menú según permisos
   const filterNavigation = (items: NavItem[]): NavItem[] => {
     return items.filter(item => {
-      // Si es owner, mostrar todas las opciones
       if (role === 'owner') return true;
 
-      // Ocultar Equipo de Trabajo del menú para trabajadores
       if (item.name === 'Equipo de Trabajo' || item.name === 'Usuarios') {
         return false;
       }
 
-      // Reportes solo visible para trabajadores si tienen permiso asignado
       if (item.name === 'Reportes') {
         return hasPermission('reports');
       }
 
-      // Items que siempre se muestran
       if (item.name === 'Inicio' || item.name === 'Galpones') {
         return true;
       }
 
-      // Si tiene hijos, filtrar los hijos
       if (item.children) {
         const filteredChildren = item.children.filter(child => {
           const permissionModule = menuToPermissionMap[child.name];
-          // Si no tiene mapeo, mostrar por defecto (para items nuevos)
           if (!permissionModule) return true;
           return hasPermission(permissionModule);
         });
 
-        // Si al menos un hijo tiene permiso, mostrar el padre
         return filteredChildren.length > 0;
       }
 
-      // Items individuales que requieren permiso
       const permissionModule = menuToPermissionMap[item.name];
       if (!permissionModule) return true;
       return hasPermission(permissionModule);
     }).map(item => {
-      // Si tiene hijos, filtrarlos también
       if (item.children) {
         return {
           ...item,

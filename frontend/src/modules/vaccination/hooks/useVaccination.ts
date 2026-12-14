@@ -5,14 +5,12 @@ import { vaccinationService } from '../services/vaccination.service';
 import { assignmentService } from '@/modules/assignments/services/assignment.service';
 import { useActiveGalpon } from '@/modules/galpones/hooks/useActiveGalpon';
 
-
 export function useVaccination(filters?: { profileId?: string; date?: string; includeAssignedRabbits?: boolean }) {
   const queryClient = useQueryClient();
   const { activeGalpon } = useActiveGalpon();
   const galponId = activeGalpon?.id || 'none';
   const includeAssignedRabbits = filters?.includeAssignedRabbits !== false;
 
-  // Query: Fetch Vaccinations
   const {
     data: vaccinations = [],
     isLoading: loadingVaccinations,
@@ -30,7 +28,6 @@ export function useVaccination(filters?: { profileId?: string; date?: string; in
     },
   });
 
-  // Query: Fetch Assigned Rabbits
   const {
     data: assignedRabbits = [],
     isLoading: loadingRabbits,
@@ -41,7 +38,6 @@ export function useVaccination(filters?: { profileId?: string; date?: string; in
     enabled: includeAssignedRabbits,
   });
 
-  // Query: Fetch Galpon Vaccines
   const {
     data: galponVaccines = [],
     isLoading: loadingVaccines,
@@ -59,7 +55,6 @@ export function useVaccination(filters?: { profileId?: string; date?: string; in
     return null;
   })();
 
-  // Mutation: Create Vaccination
   const createVaccinationMutation = useMutation({
     mutationFn: (payload: { rabbitIds: number[]; vaccines: string[] }) => vaccinationService.create(payload),
     onSuccess: () => {

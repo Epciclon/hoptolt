@@ -25,7 +25,7 @@ type WizardStep = 'unregistered' | 'ask' | 'count' | 'register';
 export function WeaningWizard({ open, onClose, onFinish, reproduction, finishing, onKitsRegistered }: Readonly<WeaningWizardProps>) {
   const { showToast } = useToast();
   const queryClient = useQueryClient();
-  
+
   const hasInitialKits = reproduction.bornKits !== null && reproduction.bornKits !== undefined;
   const [currentBornKits, setCurrentBornKits] = useState<number | null>(reproduction.bornKits ?? null);
   const [step, setStep] = useState<WizardStep>(hasInitialKits ? 'ask' : 'unregistered');
@@ -172,7 +172,6 @@ export function WeaningWizard({ open, onClose, onFinish, reproduction, finishing
     <Dialog open={open && !showEarlyFinishConfirm} onClose={handleCloseAttempt} title={title} size="xl">
       <div ref={topRef}>
 
-        {/* Paso previo: La coneja no tiene gazapos registrados */}
         {step === 'unregistered' && (
           <div className="flex flex-col gap-5">
             <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 flex items-start gap-3">
@@ -187,7 +186,7 @@ export function WeaningWizard({ open, onClose, onFinish, reproduction, finishing
 
             <div className="bg-theme-surface border border-strong rounded-xl p-4 flex flex-col gap-3">
               <p className="font-semibold text-main text-sm">¿Deseas registrar los gazapos nacidos ahora?</p>
-              
+
               <div className="flex flex-col sm:flex-row gap-3 mt-1">
                 <label
                   className={`flex items-center gap-2.5 cursor-pointer border rounded-xl px-3.5 py-3 transition-all flex-1 ${
@@ -271,7 +270,6 @@ export function WeaningWizard({ open, onClose, onFinish, reproduction, finishing
           </div>
         )}
 
-        {/* Paso 1: Preguntar si retiene crías (solo si tiene crías registradas) */}
         {step === 'ask' && (
           <div className="flex flex-col gap-5">
             {currentBornKits === 0 ? (
@@ -283,9 +281,9 @@ export function WeaningWizard({ open, onClose, onFinish, reproduction, finishing
                   <Button type="button" variant="outline" onClick={handleCloseAttempt} disabled={finishing}>
                     Cancelar
                   </Button>
-                  <Button 
-                    type="button" 
-                    variant="primary" 
+                  <Button
+                    type="button"
+                    variant="primary"
                     onClick={handleNoKeep}
                     disabled={finishing}
                     loading={finishing}
@@ -306,7 +304,7 @@ export function WeaningWizard({ open, onClose, onFinish, reproduction, finishing
                       Camada registrada: <strong>{currentBornKits} gazapo{currentBornKits !== 1 ? 's' : ''}</strong>. Puedes quedarte con pie de cría o engorde.
                     </p>
                   </div>
-                  
+
                   <div className="flex flex-col sm:flex-row gap-3 mt-2">
                     <label
                       className={`flex items-center gap-2.5 cursor-pointer border rounded-xl px-3.5 py-3 transition-all flex-1 ${
@@ -346,16 +344,16 @@ export function WeaningWizard({ open, onClose, onFinish, reproduction, finishing
                   <Button type="button" variant="outline" onClick={handleCloseAttempt} disabled={finishing}>
                     Cancelar
                   </Button>
-                  <Button 
-                    type="button" 
-                    variant="primary" 
+                  <Button
+                    type="button"
+                    variant="primary"
                     onClick={() => {
                       if (willKeepKits) {
                         setStep('count');
                       } else {
                         void handleNoKeep();
                       }
-                    }} 
+                    }}
                     disabled={willKeepKits === null || finishing}
                     loading={finishing && willKeepKits === false}
                   >
@@ -371,7 +369,6 @@ export function WeaningWizard({ open, onClose, onFinish, reproduction, finishing
           </div>
         )}
 
-        {/* Paso 2: Indicar cuántas crías retendrá (máximo real currentBornKits) */}
         {step === 'count' && (
           <div className="flex flex-col gap-5">
             <p className="text-main font-medium text-sm">¿Cuántas crías retendrás? Las registraremos una por una.</p>
@@ -424,7 +421,7 @@ export function WeaningWizard({ open, onClose, onFinish, reproduction, finishing
                   let colorClass = 'bg-slate-200 dark:bg-slate-700';
                   if (i < currentIndex) colorClass = 'bg-green-500 dark:bg-green-600';
                   else if (i === currentIndex) colorClass = 'bg-primary-500 dark:bg-primary-400';
-                  
+
                   return (
                     <div
                       key={key}
@@ -449,9 +446,9 @@ export function WeaningWizard({ open, onClose, onFinish, reproduction, finishing
 
       </div>
     </Dialog>
-    
-    <Dialog 
-      open={showEarlyFinishConfirm} 
+
+    <Dialog
+      open={showEarlyFinishConfirm}
       onClose={handleCancelEarlyFinish}
       title="Finalizar anticipadamente"
       size="sm"

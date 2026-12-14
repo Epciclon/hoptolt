@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { raceService, GetRacesParams } from '../services/race.service';
 
-
 export function useRaces(initialParams?: GetRacesParams) {
   const queryClient = useQueryClient();
 
@@ -10,7 +9,6 @@ export function useRaces(initialParams?: GetRacesParams) {
   const [limit, setLimit] = useState(initialParams?.limit || 12);
   const [search, setSearch] = useState(initialParams?.search || '');
 
-  // Carga el catálogo completo en memoria y filtra/pagina al instante en frontend
   const {
     data,
     isLoading: loading,
@@ -41,7 +39,6 @@ export function useRaces(initialParams?: GetRacesParams) {
     return filteredRaces.slice(start, start + limit);
   }, [filteredRaces, safePage, limit]);
 
-  // Mutation: Delete Race
   const deleteRaceMutation = useMutation({
     mutationFn: (id: number) => raceService.delete(id),
     onSuccess: () => {

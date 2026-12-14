@@ -6,7 +6,7 @@ const { requirePermission } = require('../../common/middlewares/authorization.mi
 const { authenticate } = require('../../common/middlewares/auth.middleware');
 const { galponContext } = require('../../common/middlewares/galponContext');
 
-router.use('/races', authenticate); // Protect all routes in this router
+router.use('/races', authenticate);
 
 router.post('/races', galponContext, requirePermission('races', 'canCreate'), validateCreateRace, raceController.registerRace);
 router.get('/races', galponContext, requirePermission('races', 'canRead'), raceController.getAllRaces);

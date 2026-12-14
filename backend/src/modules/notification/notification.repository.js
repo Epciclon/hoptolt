@@ -66,7 +66,6 @@ class NotificationRepository {
             });
         }
 
-        // Las novedades operativas corresponden a su propio módulo y widget flotante
         andClauses.push(
             Sequelize.literal(`COALESCE(("data"->>'type'), '') NOT IN ('incident', 'incident_response')`),
             {
@@ -103,8 +102,7 @@ class NotificationRepository {
     async markAsRead(id) {
         const notification = await this.findById(id);
         if (!notification) return null;
-        
-        // Las advertencias operativas (alimentación, limpieza, destete, parto) se marcan cuando se realiza la labor en el módulo
+
         const d = notification.data || {};
         const isTaskReminder = !d.isContract && (
             notification.type === 'warning' ||
@@ -151,7 +149,7 @@ class NotificationRepository {
     async delete(id) {
         const notification = await this.findById(id);
         if (!notification) return false;
-        
+
         await notification.destroy();
         return true;
     }

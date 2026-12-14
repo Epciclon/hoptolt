@@ -12,10 +12,10 @@ class FeedingRepository {
         const month = parts.find(p => p.type === 'month').value;
         const day = parts.find(p => p.type === 'day').value;
         const year = parts.find(p => p.type === 'year').value;
-    
+
         const startOfDayStr = `${year}-${month}-${day}T00:00:00-05:00`;
         const endOfDayStr = `${year}-${month}-${day}T23:59:59.999-05:00`;
-    
+
         return {
             startOfDay: new Date(startOfDayStr),
             endOfDay: new Date(endOfDayStr)
@@ -60,9 +60,9 @@ class FeedingRepository {
             limit: options.limit,
             offset: options.offset,
             include: [
-                { 
-                    model: Cage, 
-                    as: 'cage', 
+                {
+                    model: Cage,
+                    as: 'cage',
                     attributes: ['id', 'number', 'type'],
                     where: Object.keys(cageWhere).length > 0 ? cageWhere : undefined,
                     required: Object.keys(cageWhere).length > 0,
@@ -78,10 +78,10 @@ class FeedingRepository {
                         }]
                     }]
                 },
-                { 
-                    model: Profile, 
-                    as: 'profile', 
-                    attributes: ['username', 'fullName', 'email'] 
+                {
+                    model: Profile,
+                    as: 'profile',
+                    attributes: ['username', 'fullName', 'email']
                 }
             ],
             ...options
@@ -92,9 +92,8 @@ class FeedingRepository {
         const { whereClause: filtersWhere, cageWhere } = buildCommonFilters(filters, 'feedingDate', true);
         const whereClause = { galponId, ...filtersWhere };
 
-        // Si hay filtro de jaula, necesitamos hacer el include para el count
         if (filters.cageType || filters.cageId || filters.cageIds) {
-            return Feeding.count({ 
+            return Feeding.count({
                 where: whereClause,
                 include: [
                     {

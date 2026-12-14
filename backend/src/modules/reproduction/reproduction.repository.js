@@ -4,7 +4,7 @@ const { buildCommonFilters } = require('../../common/helpers/repository.helper')
 
 class ReproductionRepository {
     async findByFemaleId(femaleId) {
-        return Reproduction.findAll({ 
+        return Reproduction.findAll({
             where: { femaleId },
             include: [
                 {
@@ -129,7 +129,7 @@ class ReproductionRepository {
                     { code: { [Op.iLike]: search } }
                 ]
             };
-            includeFemale.required = true; // when searching, the join must be required to filter results
+            includeFemale.required = true;
         } else if (Object.keys(rabbitWhere).length > 0) {
             includeFemale.where = rabbitWhere;
             includeFemale.required = true;
@@ -165,7 +165,6 @@ class ReproductionRepository {
             order: [['estimatedBirthDate', 'ASC']]
         });
 
-        // Filter out records that have already given birth (lactancia, completado) or failed
         return results.filter(r => ['monta', 'gestacion'].includes(r.status));
     }
 
@@ -218,7 +217,6 @@ class ReproductionRepository {
             }
         ];
 
-        // Si se proporcionan cageIds, filtrar por jaulas (para trabajadores)
         if (cageIds !== null) {
             includeOptions[0].include[0].include[0].where = {
                 id: { [Op.in]: cageIds }

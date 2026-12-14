@@ -13,7 +13,6 @@ export function useCages(initialParams?: GetCagesParams) {
   const [type, setType] = useState(initialParams?.type || '');
   const [status, setStatus] = useState(initialParams?.status || '');
 
-  // Carga las jaulas del galpón y filtra/pagina al instante en frontend
   const {
     data,
     isLoading: loading,
@@ -44,7 +43,6 @@ export function useCages(initialParams?: GetCagesParams) {
     return filteredCages.slice(start, start + limit);
   }, [filteredCages, safePage, limit]);
 
-  // Mutation: Delete Cage
   const deleteCageMutation = useMutation({
     mutationFn: (id: number) => cageService.delete(id),
     onSuccess: () => {

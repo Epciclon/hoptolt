@@ -1,7 +1,3 @@
-/**
- * Validadores para los endpoints de autenticación.
- */
-
 const validateUsername = (username, errors) => {
     if (!username || username.trim() === '') {
         errors.push('El nombre de usuario es obligatorio.');
@@ -47,7 +43,6 @@ const validateRegister = (req, res, next) => {
     validateEmail(email, errors);
     validateFullName(fullName, errors);
 
-    // Contraseña
     if (!password || password.length < 6) {
         errors.push('La contraseña debe tener al menos 6 caracteres.');
     } else {

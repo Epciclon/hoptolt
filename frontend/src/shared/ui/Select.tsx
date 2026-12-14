@@ -84,7 +84,6 @@ export const Select = forwardRef<HTMLSelectElement, Readonly<SelectProps>>(
         )}
 
         <div ref={containerRef} className="relative w-full">
-          {/* Native select oculto para soporte de ref y formularios */}
           <select
             ref={ref}
             id={selectId}
@@ -106,7 +105,6 @@ export const Select = forwardRef<HTMLSelectElement, Readonly<SelectProps>>(
             ))}
           </select>
 
-          {/* Botón disparador visible */}
           <button
             type="button"
             id={selectId ? `${selectId}-trigger` : undefined}
@@ -138,7 +136,6 @@ export const Select = forwardRef<HTMLSelectElement, Readonly<SelectProps>>(
             />
           </button>
 
-          {/* Menú desplegable en portal para evitar recortes dentro de modales */}
           <DropdownPortal
             anchorRef={containerRef}
             open={isOpen}

@@ -7,7 +7,6 @@ import type { GenealogyTree } from '../types/genealogy.types';
 export function useGenealogy() {
   const queryClient = useQueryClient();
 
-  // Query: Fetch Genealogies
   const {
     data: genealogies = [],
     isLoading: loading,
@@ -22,7 +21,6 @@ export function useGenealogy() {
     return await genealogyService.getTree(rabbitId, levels);
   };
 
-  // Mutation: Edit Genealogy
   const editGenealogyMutation = useMutation({
     mutationFn: ({ rabbitId, data }: { rabbitId: number; data: { fatherId?: number; motherId?: number } }) =>
       genealogyService.edit(rabbitId, data),

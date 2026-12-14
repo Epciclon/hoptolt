@@ -6,7 +6,7 @@ const { galponContext } = require('../../common/middlewares/galponContext');
 const { requirePermission } = require('../../common/middlewares/authorization.middleware');
 const { authenticate } = require('../../common/middlewares/auth.middleware');
 
-router.use('/dewormings', authenticate); // Protect all routes starting with /dewormings
+router.use('/dewormings', authenticate);
 router.use('/deworming-period', authenticate);
 
 router.post('/dewormings', requirePermission('deworming', 'canCreate'), galponContext, validateCreateDeworming, dewormingController.registerDeworming);

@@ -6,8 +6,8 @@ const { galponContext } = require('../../common/middlewares/galponContext');
 const { requirePermission } = require('../../common/middlewares/authorization.middleware');
 const { authenticate } = require('../../common/middlewares/auth.middleware');
 
-router.use('/vaccinations', authenticate); // Protect all routes in this router
-router.use('/vaccines', authenticate); // Protect vaccines route
+router.use('/vaccinations', authenticate);
+router.use('/vaccines', authenticate);
 
 router.post('/vaccinations', requirePermission('vaccination', 'canCreate'), galponContext, validateCreateVaccination, vaccinationController.registerVaccination);
 router.get('/vaccinations', requirePermission('vaccination', 'canRead'), galponContext, vaccinationController.getVaccinations);

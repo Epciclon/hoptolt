@@ -54,7 +54,6 @@ export function SelectionActionBar({
 
   return (
     <div className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 animate-in slide-in-from-bottom-4 shadow-xl border-2 border-primary-500 bg-theme-surface px-2.5 py-1.5 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl flex items-center justify-between gap-2.5 sm:gap-6 w-auto max-w-[calc(100vw-5rem)] sm:max-w-none">
-      {/* En pantallas moviles: solo el numero en una insignia compacta */}
       <div className="flex items-center sm:hidden shrink-0">
         <span
           className="flex items-center justify-center min-w-[1.75rem] h-7 px-2 rounded-full bg-primary-500/20 text-primary-600 dark:text-primary-400 font-bold text-xs"
@@ -64,7 +63,6 @@ export function SelectionActionBar({
         </span>
       </div>
 
-      {/* En pantallas medianas y grandes: texto completo descriptivo */}
       <span className="hidden sm:inline text-main font-semibold text-sm whitespace-nowrap px-1">
         {count} {itemName}{pluralSuffix} {selectedText}
       </span>

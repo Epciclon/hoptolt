@@ -24,7 +24,7 @@ export function TutorialButton({ videoUrl }: Readonly<TutorialButtonProps>) {
     if (videoId) {
       return `https://www.youtube.com/embed/${videoId}?autoplay=1`;
     }
-    return url; // Fallback por si acaso envían el embed directo
+    return url;
   };
 
   const embedUrl = getEmbedUrl(videoUrl);

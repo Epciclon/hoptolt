@@ -48,7 +48,6 @@ class FeedingService {
     async registerFeeding(data, galponId, profileId) {
         const { cageIds, foodTypes, justification, shift } = data;
 
-        // Obtener la hora actual en zona horaria de Ecuador (GMT-5)
         const now = new Date();
         const formatter = new Intl.DateTimeFormat('en-US', {
             timeZone: 'America/Guayaquil',
@@ -56,8 +55,7 @@ class FeedingService {
             hour12: false
         });
         const currentHourEcuador = Number.parseInt(formatter.format(now), 10);
-        
-        // Si no mandan turno explícito, deducirlo de la hora de Ecuador
+
         let finalShift = shift;
         if (!finalShift) {
             finalShift = currentHourEcuador < 12 ? 'mañana' : 'tarde';
@@ -67,7 +65,6 @@ class FeedingService {
         const { Cage, Assignment, Rabbit, Feeding, WorkerCage } = require('../../domain/models');
         const { startOfDay, endOfDay } = feedingRepository._getEcuadorDayBounds(now);
 
-        // Precarga concurrente en paralelo para reducir latencia de base de datos
         const [membership, cages, assignments, existingFeedings] = await Promise.all([
             FarmMember.findOne({
                 where: { profileId, galponId, status: 'active' }
@@ -116,14 +113,12 @@ class FeedingService {
 
         const toCreate = this._buildFeedingPayloads({ cageIds, cageMap, assignmentsMap, existingCountMap, galponId, finalShift, justification, foodTypes, now, profileId });
 
-        // Inserción concurrente rápida
         const createdFeedings = await Promise.all(toCreate.map(data => feedingRepository.create(data)));
 
         const { notifyOwnerOnWorkerAction } = require('../../common/helpers/notification.helper');
         notifyOwnerOnWorkerAction(profileId, galponId, 'feeding', 'Alimentación', cageIds.length, 'jaula')
             .catch(err => console.error('Error notifying owner on feeding:', err));
 
-        // Sincronización asíncrona en background para no bloquear la respuesta HTTP del registro
         setImmediate(async () => {
             try {
                 const notificationService = require('../notification/notification.service');
@@ -154,7 +149,6 @@ class FeedingService {
     async getFeedings(galponId, profileId, page = 1, limit = 10, filters = {}) {
         if (!galponId) return createPaginatedResponse([], page, limit, 0);
 
-        // Verificar que el usuario tiene acceso al galpón
         const membership = await FarmMember.findOne({
             where: { profileId, galponId, status: 'active' }
         });
@@ -168,9 +162,9 @@ class FeedingService {
         }
 
         const { limit: limitValue, offset, page: pageValue } = getPaginationParams(page, limit);
-        
+
         const queryOptions = filters.all ? {} : { limit: limitValue, offset };
-        
+
         const [feedings, total] = await Promise.all([
             feedingRepository.findByGalponId(galponId, queryOptions, filters),
             feedingRepository.countByGalponId(galponId, filters)

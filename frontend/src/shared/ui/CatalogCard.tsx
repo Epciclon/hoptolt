@@ -36,12 +36,11 @@ export function CatalogCard({
   return (
     <div
       className={`group relative flex flex-col border rounded-lg overflow-hidden transition-all duration-200 text-left w-full ${
-        isSelected 
-          ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 ring-2 ring-primary-500 ring-opacity-50' 
+        isSelected
+          ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 ring-2 ring-primary-500 ring-opacity-50'
           : 'border-strong bg-card hover:border-primary-300 hover:shadow-md'
       }`}
     >
-      {/* Invisible button for full-card click accessibility without nested buttons */}
       {onClick && (
         <button
           type="button"
@@ -51,7 +50,6 @@ export function CatalogCard({
         />
       )}
 
-      {/* 1. Imagen a full-width en la parte superior */}
       <div className="relative z-10 w-full h-56 bg-theme-surface border-b border-default flex-shrink-0 overflow-hidden pointer-events-none">
         {onImageClick && (
           <button
@@ -90,14 +88,13 @@ export function CatalogCard({
         )}
       </div>
 
-      {/* 2. Textos centrados debajo */}
       <div className="p-4 flex flex-col flex-grow items-center text-center relative z-10 pointer-events-none">
         <h4 className="font-bold text-lg text-main mb-1 leading-tight">{title}</h4>
-        
+
         {subtitle && (
           <div className="text-sm text-muted font-medium mb-3">{subtitle}</div>
         )}
-        
+
         {tags && (
           <div className="flex flex-wrap gap-2 justify-center mb-4 pointer-events-none">
             {tags}
@@ -110,7 +107,6 @@ export function CatalogCard({
           </div>
         )}
 
-        {/* Botones de acción */}
         {isSelected && actions && (
           <div className={`flex flex-wrap gap-2 w-full pt-4 border-t border-strong/60 animate-in fade-in slide-in-from-bottom-2 duration-200 justify-center pointer-events-none [&_button]:pointer-events-auto [&_a]:pointer-events-auto ${!details ? 'mt-auto' : ''}`}>
             {actions}
