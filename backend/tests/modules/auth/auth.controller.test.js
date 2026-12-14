@@ -117,6 +117,39 @@ describe('AuthController', () => {
     });
   });
 
+  describe('login', () => {
+    it('should call authService.login and return 200 with session and user', async () => {
+      const authRateLimit = { used: 1, limit: 5 };
+      req = { body: { identifier: 'user@test.com', password: 'secret' }, authRateLimit };
+      const mockResult = {
+        session: { access_token: 'acc', refresh_token: 'ref' },
+        user: { id: 'u1', email: 'user@test.com' }
+      };
+      authService.login.mockResolvedValue(mockResult);
+
+      await authController.login(req, res, next);
+
+      expect(authService.login).toHaveBeenCalledWith('user@test.com', 'secret', authRateLimit);
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith({
+        success: true,
+        session: mockResult.session,
+        user: mockResult.user
+      });
+    });
+
+    it('should pass login errors to next middleware', async () => {
+      req = { body: { identifier: 'user@test.com', password: 'wrong' } };
+      const error = new Error('Invalid credentials');
+      authService.login.mockRejectedValue(error);
+
+      await authController.login(req, res, next);
+      await flushPromises();
+
+      expect(next).toHaveBeenCalledWith(error);
+    });
+  });
+
   describe('updateProfile', () => {
     it('should update profile and return 200', async () => {
       req = { body: { fullName: 'New Name', username: 'newname' }, user: { id: 'user1' } };

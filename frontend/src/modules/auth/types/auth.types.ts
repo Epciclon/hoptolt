@@ -36,3 +36,19 @@ export interface SyncProfileResponse {
   message?: string;
   user: Profile;
 }
+
+export interface LoginResponse {
+  success: boolean;
+  session: {
+    access_token: string;
+    refresh_token: string;
+  };
+  user?: {
+    id: string;
+    email?: string;
+    user_metadata?: {
+      fullName?: string;
+      username?: string;
+    };
+  };
+}

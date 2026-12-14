@@ -2,7 +2,9 @@ const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
 
 const getClientIp = (req) => {
-    return req.ip || req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress || '127.0.0.1';
+    const forwarded = req.headers?.['x-forwarded-for'];
+    const forwardedIp = typeof forwarded === 'string' ? forwarded.split(',')[0]?.trim() : null;
+    return forwardedIp || req.ip || req.socket?.remoteAddress || '127.0.0.1';
 };
 
 const extractUserIdFromAuthHeader = (authHeader) => {
@@ -20,15 +22,15 @@ const extractUserIdFromAuthHeader = (authHeader) => {
             }
         }
     } catch (_error) {
-        // Token malformado o no decodificable: se retorna null para limitar por IP
+        return null;
     }
     return null;
 };
 
 const apiLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutos
+    windowMs: 15 * 60 * 1000,
     max: 2000,
-    skip: (req) => req.method === 'OPTIONS', // No consumir cuota en preflight CORS
+    skip: (req) => req.method === 'OPTIONS',
     keyGenerator: (req) => {
         const userId = extractUserIdFromAuthHeader(req.headers?.authorization);
         if (userId) {
@@ -45,8 +47,10 @@ const apiLimiter = rateLimit({
 });
 
 const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutos
+    windowMs: 15 * 60 * 1000,
     max: 5,
+    skipSuccessfulRequests: true,
+    requestPropertyName: 'authRateLimit',
     skip: (req) => req.method === 'OPTIONS',
     keyGenerator: (req) => {
         const identifier = (req.query?.identifier || req.body?.identifier || req.body?.username || req.body?.email || '')
@@ -65,7 +69,7 @@ const authLimiter = rateLimit({
 });
 
 const registerLimiter = rateLimit({
-    windowMs: 30 * 60 * 1000, // 30 minutos
+    windowMs: 30 * 60 * 1000,
     max: 3,
     skip: (req) => req.method === 'OPTIONS',
     keyGenerator: (req) => {

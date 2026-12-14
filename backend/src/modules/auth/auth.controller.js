@@ -39,6 +39,16 @@ exports.resolveEmail = catchAsync(async (req, res) => {
     res.status(200).json({ success: true, email });
 });
 
+exports.login = catchAsync(async (req, res) => {
+    const { identifier, password } = req.body;
+    const result = await authService.login(identifier, password, req.authRateLimit || req.rateLimit);
+    res.status(200).json({
+        success: true,
+        session: result.session,
+        user: result.user
+    });
+});
+
 exports.updateProfile = catchAsync(async (req, res) => {
     const { fullName, username } = req.body;
     const profile = await authService.updateProfile(req.user.id, { fullName, username });

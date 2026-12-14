@@ -97,6 +97,117 @@ describe('AuthService', () => {
     });
   });
 
+  describe('login', () => {
+    it('logs in directly using email identifier without calling findByUsername', async () => {
+      supabase.auth.signInWithPassword.mockResolvedValue({
+        data: {
+          session: { access_token: 'access-123', refresh_token: 'refresh-123' },
+          user: { id: 'u-1', email: 'user@example.com' }
+        },
+        error: null
+      });
+
+      const result = await authService.login(' USER@Example.com ', 'secret123');
+
+      expect(authRepository.findByUsername).not.toHaveBeenCalled();
+      expect(supabase.auth.signInWithPassword).toHaveBeenCalledWith({
+        email: 'user@example.com',
+        password: 'secret123'
+      });
+      expect(result).toEqual({
+        session: { access_token: 'access-123', refresh_token: 'refresh-123' },
+        user: { id: 'u-1', email: 'user@example.com' }
+      });
+    });
+
+    it('resolves email when logging in with username', async () => {
+      authRepository.findByUsername.mockResolvedValue({ email: 'j@e.com' });
+      supabase.auth.signInWithPassword.mockResolvedValue({
+        data: {
+          session: { access_token: 'access-456', refresh_token: 'refresh-456' },
+          user: { id: 'u-2', email: 'j@e.com' }
+        },
+        error: null
+      });
+
+      const result = await authService.login('Jdoe', 'secret123');
+
+      expect(authRepository.findByUsername).toHaveBeenCalledWith('jdoe');
+      expect(supabase.auth.signInWithPassword).toHaveBeenCalledWith({
+        email: 'j@e.com',
+        password: 'secret123'
+      });
+      expect(result.session.access_token).toBe('access-456');
+    });
+
+    it('throws 400 when identifier or password is missing', async () => {
+      await expect(authService.login('', 'secret123')).rejects.toMatchObject({ statusCode: 400 });
+      await expect(authService.login('user@example.com', '')).rejects.toMatchObject({ statusCode: 400 });
+    });
+
+    it('throws 401 when username is not found', async () => {
+      authRepository.findByUsername.mockResolvedValue(null);
+      await expect(authService.login('missinguser', 'secret123')).rejects.toMatchObject({ statusCode: 401 });
+    });
+
+    it('throws 401 when supabase returns invalid login credentials', async () => {
+      supabase.auth.signInWithPassword.mockResolvedValue({
+        data: { session: null, user: null },
+        error: { message: 'Invalid login credentials' }
+      });
+
+      await expect(authService.login('user@example.com', 'wrong')).rejects.toMatchObject({ statusCode: 401 });
+    });
+
+    it('throws 403 when supabase returns email not confirmed', async () => {
+      supabase.auth.signInWithPassword.mockResolvedValue({
+        data: { session: null, user: null },
+        error: { message: 'Email not confirmed' }
+      });
+
+      await expect(authService.login('user@example.com', 'secret123')).rejects.toMatchObject({ statusCode: 403 });
+    });
+
+    it('throws 429 when supabase returns rate limit error', async () => {
+      supabase.auth.signInWithPassword.mockResolvedValue({
+        data: { session: null, user: null },
+        error: { message: 'Request rate limit reached' }
+      });
+
+      await expect(authService.login('user@example.com', 'secret123')).rejects.toMatchObject({ statusCode: 429 });
+    });
+
+    it('throws 401 when supabase returns no session tokens', async () => {
+      supabase.auth.signInWithPassword.mockResolvedValue({
+        data: { session: null, user: null },
+        error: null
+      });
+
+      await expect(authService.login('user@example.com', 'secret123')).rejects.toMatchObject({ statusCode: 401 });
+    });
+
+    it('includes attempt counter without parentheses when rateLimitInfo is provided on invalid credentials', async () => {
+      supabase.auth.signInWithPassword.mockResolvedValue({
+        data: { session: null, user: null },
+        error: { message: 'Invalid login credentials' }
+      });
+
+      await expect(authService.login('user@example.com', 'wrong', { used: 1, limit: 5 })).rejects.toMatchObject({
+        statusCode: 401,
+        message: 'Credenciales incorrectas. Verifica tu usuario y contraseña. Intento 1 de 5.'
+      });
+    });
+
+    it('includes attempt counter without parentheses when username is not found', async () => {
+      authRepository.findByUsername.mockResolvedValue(null);
+
+      await expect(authService.login('missinguser', 'wrong', { used: 2, limit: 5 })).rejects.toMatchObject({
+        statusCode: 401,
+        message: 'Credenciales incorrectas. Verifica tu usuario y contraseña. Intento 2 de 5.'
+      });
+    });
+  });
+
   describe('updateProfile', () => {
     beforeEach(() => {
       authRepository.findByUsername.mockReset();

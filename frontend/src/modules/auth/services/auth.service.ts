@@ -1,6 +1,6 @@
 import { createClient } from '@/utils/supabase/client';
 import api from '@/lib/api';
-import type { Profile, RegisterDto, LoginDto, SyncProfileResponse } from '../types/auth.types';
+import type { Profile, RegisterDto, LoginDto, SyncProfileResponse, LoginResponse } from '../types/auth.types';
 import { translateAuthError } from '../utils/auth-errors';
 
 export const authService = {
@@ -35,17 +35,18 @@ export const authService = {
   async login(payload: LoginDto): Promise<void> {
     const supabase = createClient();
 
-    let email = payload.identifier;
-    if (!email.includes('@')) {
-      const { data: resolveData } = await api.get<{ success: boolean; email: string }>(
-        `/auth/resolve-email?identifier=${encodeURIComponent(payload.identifier)}`
-      );
-      email = resolveData.email;
+    const { data: loginData } = await api.post<LoginResponse>('/auth/login', {
+      identifier: payload.identifier,
+      password: payload.password,
+    });
+
+    if (!loginData?.session?.access_token || !loginData?.session?.refresh_token) {
+      throw new Error('No se pudo iniciar sesión.');
     }
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password: payload.password,
+    const { data, error } = await supabase.auth.setSession({
+      access_token: loginData.session.access_token,
+      refresh_token: loginData.session.refresh_token,
     });
 
     if (error) {
@@ -54,20 +55,19 @@ export const authService = {
 
     if (!data.session) throw new Error('No se pudo iniciar sesión.');
 
-    try {
-      await api.post('/auth/sync-profile', {
-        id: data.user.id,
-        email: data.user.email,
-        fullName: data.user.user_metadata.fullName || '',
-        username: data.user.user_metadata.username || email.split('@')[0],
-      });
-    } catch (syncError: unknown) {
-      console.warn('Sincronización de perfil no requerida (posiblemente creada por trigger):', syncError instanceof Error ? syncError.message : String(syncError));
+    const authUser = data.user || loginData.user;
+    if (authUser?.id && authUser?.email) {
+      try {
+        await api.post('/auth/sync-profile', {
+          id: authUser.id,
+          email: authUser.email,
+          fullName: authUser.user_metadata?.fullName || '',
+          username: authUser.user_metadata?.username || authUser.email.split('@')[0],
+        });
+      } catch (syncError: unknown) {
+        console.warn('Sincronización de perfil no requerida (posiblemente creada por trigger):', syncError instanceof Error ? syncError.message : String(syncError));
+      }
     }
-
-    // 4. El AuthContext detectará el evento SIGNED_IN automáticamente
-    // y obtendrá el perfil local. No lo hacemos aquí para evitar
-    // deadlocks (múltiples llamadas a getSession concurrentes).
   },
 
   async logout(): Promise<void> {
