@@ -50,6 +50,7 @@ const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 5,
     skipSuccessfulRequests: true,
+    requestPropertyName: 'authRateLimit',
     skip: (req) => req.method === 'OPTIONS',
     keyGenerator: (req) => {
         const identifier = (req.query?.identifier || req.body?.identifier || req.body?.username || req.body?.email || '')

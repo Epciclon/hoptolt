@@ -55,7 +55,16 @@ class AuthService {
         return profile.email;
     }
 
-    _mapLoginAuthError(error) {
+    _withAttemptInfo(message, rateLimitInfo) {
+        const used = rateLimitInfo?.used;
+        const limit = rateLimitInfo?.limit;
+        if (typeof used === 'number' && typeof limit === 'number' && used > 0 && limit > 0) {
+            return `${message} Intento ${Math.min(used, limit)} de ${limit}.`;
+        }
+        return message;
+    }
+
+    _mapLoginAuthError(error, rateLimitInfo) {
         const message = (error?.message || '').toLowerCase();
         if (message.includes('email not confirmed')) {
             return new AppError('Tu cuenta aún no ha sido confirmada. Revisa tu correo electrónico para verificarla.', 403);
@@ -63,10 +72,10 @@ class AuthService {
         if (message.includes('rate limit') || message.includes('too many requests')) {
             return new AppError('Has superado el límite de intentos. Por favor espera unos momentos antes de volver a intentarlo.', 429);
         }
-        return new AppError('Credenciales incorrectas. Verifica tu usuario y contraseña.', 401);
+        return new AppError(this._withAttemptInfo('Credenciales incorrectas. Verifica tu usuario y contraseña.', rateLimitInfo), 401);
     }
 
-    async login(identifier, password) {
+    async login(identifier, password, rateLimitInfo = null) {
         const cleanIdentifier = typeof identifier === 'string' ? identifier.trim() : '';
         if (!cleanIdentifier || !password) {
             throw new AppError('Debe ingresar usuario o correo electrónico y contraseña.', 400);
@@ -80,7 +89,7 @@ class AuthService {
         if (!email.includes('@')) {
             const profile = await authRepository.findByUsername(email);
             if (!profile) {
-                throw new AppError('Credenciales incorrectas. Verifica tu usuario y contraseña.', 401);
+                throw new AppError(this._withAttemptInfo('Credenciales incorrectas. Verifica tu usuario y contraseña.', rateLimitInfo), 401);
             }
             email = profile.email;
         }
@@ -91,7 +100,7 @@ class AuthService {
         });
 
         if (error) {
-            throw this._mapLoginAuthError(error);
+            throw this._mapLoginAuthError(error, rateLimitInfo);
         }
 
         if (!data?.session?.access_token || !data?.session?.refresh_token) {

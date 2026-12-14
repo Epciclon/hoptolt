@@ -27,9 +27,10 @@ describe('security middlewares', () => {
           resolve({ outcome: 'blocked', statusCode: res.statusCode, body });
         })
       };
-      limiter({ app: mockApp, headers: {}, ...extraReq }, res, () => {
+      const reqObj = { app: mockApp, headers: {}, ...extraReq };
+      limiter(reqObj, res, () => {
         emitter.emit('finish');
-        resolve({ outcome: 'next', statusCode: res.statusCode });
+        resolve({ outcome: 'next', statusCode: res.statusCode, authRateLimit: reqObj.authRateLimit });
       });
     });
 
@@ -73,6 +74,7 @@ describe('security middlewares', () => {
           401
         );
         expect(res.outcome).toBe('next');
+        expect(res.authRateLimit).toEqual(expect.objectContaining({ used: i + 1, limit: 5 }));
       }
 
       const sixth = await runLimiter(
@@ -119,6 +121,7 @@ describe('security middlewares', () => {
           200
         );
         expect(res.outcome).toBe('next');
+        expect(res.authRateLimit).toEqual(expect.objectContaining({ used: 1, limit: 5 }));
       }
     });
   });

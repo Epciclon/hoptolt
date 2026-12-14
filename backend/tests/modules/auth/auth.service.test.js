@@ -185,6 +185,27 @@ describe('AuthService', () => {
 
       await expect(authService.login('user@example.com', 'secret123')).rejects.toMatchObject({ statusCode: 401 });
     });
+
+    it('includes attempt counter without parentheses when rateLimitInfo is provided on invalid credentials', async () => {
+      supabase.auth.signInWithPassword.mockResolvedValue({
+        data: { session: null, user: null },
+        error: { message: 'Invalid login credentials' }
+      });
+
+      await expect(authService.login('user@example.com', 'wrong', { used: 1, limit: 5 })).rejects.toMatchObject({
+        statusCode: 401,
+        message: 'Credenciales incorrectas. Verifica tu usuario y contraseña. Intento 1 de 5.'
+      });
+    });
+
+    it('includes attempt counter without parentheses when username is not found', async () => {
+      authRepository.findByUsername.mockResolvedValue(null);
+
+      await expect(authService.login('missinguser', 'wrong', { used: 2, limit: 5 })).rejects.toMatchObject({
+        statusCode: 401,
+        message: 'Credenciales incorrectas. Verifica tu usuario y contraseña. Intento 2 de 5.'
+      });
+    });
   });
 
   describe('updateProfile', () => {

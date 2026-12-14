@@ -41,7 +41,7 @@ exports.resolveEmail = catchAsync(async (req, res) => {
 
 exports.login = catchAsync(async (req, res) => {
     const { identifier, password } = req.body;
-    const result = await authService.login(identifier, password);
+    const result = await authService.login(identifier, password, req.authRateLimit || req.rateLimit);
     res.status(200).json({
         success: true,
         session: result.session,

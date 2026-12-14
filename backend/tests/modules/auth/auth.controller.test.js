@@ -119,7 +119,8 @@ describe('AuthController', () => {
 
   describe('login', () => {
     it('should call authService.login and return 200 with session and user', async () => {
-      req = { body: { identifier: 'user@test.com', password: 'secret' } };
+      const authRateLimit = { used: 1, limit: 5 };
+      req = { body: { identifier: 'user@test.com', password: 'secret' }, authRateLimit };
       const mockResult = {
         session: { access_token: 'acc', refresh_token: 'ref' },
         user: { id: 'u1', email: 'user@test.com' }
@@ -128,7 +129,7 @@ describe('AuthController', () => {
 
       await authController.login(req, res, next);
 
-      expect(authService.login).toHaveBeenCalledWith('user@test.com', 'secret');
+      expect(authService.login).toHaveBeenCalledWith('user@test.com', 'secret', authRateLimit);
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith({
         success: true,
