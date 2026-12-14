@@ -6,6 +6,8 @@ const { authLimiter, registerLimiter } = require('../../common/middlewares/secur
 
 router.post('/auth/sync-profile', registerLimiter, authController.syncProfile);
 
+router.post('/auth/login', authLimiter, authController.login);
+
 router.get('/auth/resolve-email', authLimiter, authController.resolveEmail);
 
 router.get('/auth/me', authenticate, authController.getMe);

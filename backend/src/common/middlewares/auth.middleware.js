@@ -7,7 +7,13 @@ const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
 
 let supabase;
 if (supabaseUrl && supabaseAnonKey) {
-    supabase = createClient(supabaseUrl, supabaseAnonKey);
+    supabase = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false
+        }
+    });
 }
 
 const profileCache = new Map();

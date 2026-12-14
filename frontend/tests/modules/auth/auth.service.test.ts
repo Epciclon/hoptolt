@@ -16,6 +16,7 @@ vi.mock('@/utils/supabase/client', () => ({
     auth: {
       signUp: vi.fn(),
       signInWithPassword: vi.fn(),
+      setSession: vi.fn(),
       signOut: vi.fn(),
       getSession: vi.fn(),
       getUser: vi.fn(),
@@ -96,5 +97,83 @@ describe('authService', () => {
 
     expect(mockGetSession).toHaveBeenCalled();
     expect(result).toEqual(mockSession);
+  });
+
+  it('login posts to /auth/login, sets Supabase session, and syncs profile', async () => {
+    const supabaseModule = await import('@/utils/supabase/client');
+    const mockSetSession = vi.fn().mockResolvedValue({
+      data: {
+        session: { access_token: 'acc-1', refresh_token: 'ref-1' },
+        user: {
+          id: 'u-1',
+          email: 'user@test.com',
+          user_metadata: { fullName: 'Test User', username: 'testuser' },
+        },
+      },
+      error: null,
+    });
+    vi.mocked(supabaseModule.createClient).mockReturnValue({
+      auth: { setSession: mockSetSession, signInWithPassword: vi.fn(), signUp: vi.fn(), signOut: vi.fn(), getSession: vi.fn(), getUser: vi.fn(), updateUser: vi.fn() },
+    } as any);
+    vi.mocked(api.post)
+      .mockResolvedValueOnce({
+        data: {
+          success: true,
+          session: { access_token: 'acc-1', refresh_token: 'ref-1' },
+          user: { id: 'u-1', email: 'user@test.com' },
+        },
+      })
+      .mockResolvedValueOnce({ data: { success: true } });
+
+    const { authService } = await import('@/modules/auth/services/auth.service');
+    await authService.login({ identifier: 'user@test.com', password: 'secret123' });
+
+    expect(api.post).toHaveBeenNthCalledWith(1, '/auth/login', {
+      identifier: 'user@test.com',
+      password: 'secret123',
+    });
+    expect(mockSetSession).toHaveBeenCalledWith({
+      access_token: 'acc-1',
+      refresh_token: 'ref-1',
+    });
+    expect(api.post).toHaveBeenNthCalledWith(2, '/auth/sync-profile', {
+      id: 'u-1',
+      email: 'user@test.com',
+      fullName: 'Test User',
+      username: 'testuser',
+    });
+  });
+
+  it('login propagates backend error without calling setSession', async () => {
+    const supabaseModule = await import('@/utils/supabase/client');
+    const mockSetSession = vi.fn();
+    vi.mocked(supabaseModule.createClient).mockReturnValue({
+      auth: { setSession: mockSetSession, signInWithPassword: vi.fn(), signUp: vi.fn(), signOut: vi.fn(), getSession: vi.fn(), getUser: vi.fn(), updateUser: vi.fn() },
+    } as any);
+    vi.mocked(api.post).mockRejectedValueOnce(new Error('Demasiados intentos de acceso para esta cuenta o red. Intente nuevamente en 15 minutos.'));
+
+    const { authService } = await import('@/modules/auth/services/auth.service');
+    await expect(authService.login({ identifier: 'user@test.com', password: 'wrong' })).rejects.toThrow('Demasiados intentos');
+    expect(mockSetSession).not.toHaveBeenCalled();
+  });
+
+  it('login throws translated error when setSession fails', async () => {
+    const supabaseModule = await import('@/utils/supabase/client');
+    const mockSetSession = vi.fn().mockResolvedValue({
+      data: { session: null, user: null },
+      error: { message: 'Invalid login credentials' },
+    });
+    vi.mocked(supabaseModule.createClient).mockReturnValue({
+      auth: { setSession: mockSetSession, signInWithPassword: vi.fn(), signUp: vi.fn(), signOut: vi.fn(), getSession: vi.fn(), getUser: vi.fn(), updateUser: vi.fn() },
+    } as any);
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: {
+        success: true,
+        session: { access_token: 'acc-1', refresh_token: 'ref-1' },
+      },
+    });
+
+    const { authService } = await import('@/modules/auth/services/auth.service');
+    await expect(authService.login({ identifier: 'user@test.com', password: 'secret123' })).rejects.toThrow('Credenciales incorrectas');
   });
 });

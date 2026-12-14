@@ -55,6 +55,58 @@ class AuthService {
         return profile.email;
     }
 
+    _mapLoginAuthError(error) {
+        const message = (error?.message || '').toLowerCase();
+        if (message.includes('email not confirmed')) {
+            return new AppError('Tu cuenta aún no ha sido confirmada. Revisa tu correo electrónico para verificarla.', 403);
+        }
+        if (message.includes('rate limit') || message.includes('too many requests')) {
+            return new AppError('Has superado el límite de intentos. Por favor espera unos momentos antes de volver a intentarlo.', 429);
+        }
+        return new AppError('Credenciales incorrectas. Verifica tu usuario y contraseña.', 401);
+    }
+
+    async login(identifier, password) {
+        const cleanIdentifier = typeof identifier === 'string' ? identifier.trim() : '';
+        if (!cleanIdentifier || !password) {
+            throw new AppError('Debe ingresar usuario o correo electrónico y contraseña.', 400);
+        }
+
+        if (!supabase) {
+            throw new AppError('Configuración de Supabase no encontrada en el servidor.', 500);
+        }
+
+        let email = cleanIdentifier.toLowerCase();
+        if (!email.includes('@')) {
+            const profile = await authRepository.findByUsername(email);
+            if (!profile) {
+                throw new AppError('Credenciales incorrectas. Verifica tu usuario y contraseña.', 401);
+            }
+            email = profile.email;
+        }
+
+        const { data, error } = await supabase.auth.signInWithPassword({
+            email,
+            password
+        });
+
+        if (error) {
+            throw this._mapLoginAuthError(error);
+        }
+
+        if (!data?.session?.access_token || !data?.session?.refresh_token) {
+            throw new AppError('No se pudo iniciar sesión.', 401);
+        }
+
+        return {
+            session: {
+                access_token: data.session.access_token,
+                refresh_token: data.session.refresh_token
+            },
+            user: data.user
+        };
+    }
+
     async updateProfile(profileId, { fullName, username }) {
         if (!fullName || !username) {
             throw new AppError('El nombre completo y nombre de usuario son obligatorios.', 400);

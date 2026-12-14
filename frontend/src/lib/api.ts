@@ -62,7 +62,7 @@ async function handleSessionSignOut() {
     const supabase = createClient();
     await supabase.auth.signOut();
   } catch {
-    // ignorar
+    return;
   }
   if (typeof window !== 'undefined') {
     window.location.href = '/login';
@@ -114,8 +114,9 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const isAuthLoginRequest = typeof originalRequest?.url === 'string' && originalRequest.url.includes('/auth/login');
 
-    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthLoginRequest) {
       return handleRefreshToken(originalRequest);
     }
 

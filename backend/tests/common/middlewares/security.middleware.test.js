@@ -1,7 +1,38 @@
+const EventEmitter = require('events');
 const { apiLimiter, authLimiter, registerLimiter, helmetConfig, inputSanitizer } = require('../../../src/common/middlewares/security.middleware');
 
 describe('security middlewares', () => {
   describe('rate limiters', () => {
+    const createRunLimiter = (mockApp) => (limiter, extraReq, responseStatus = 200) => new Promise((resolve) => {
+      const emitter = new EventEmitter();
+      const res = {
+        statusCode: responseStatus,
+        setHeader: jest.fn(),
+        getHeader: jest.fn(),
+        on: emitter.on.bind(emitter),
+        once: emitter.once.bind(emitter),
+        off: emitter.off.bind(emitter),
+        removeListener: emitter.removeListener.bind(emitter),
+        emit: emitter.emit.bind(emitter),
+        status: jest.fn(function status(code) {
+          this.statusCode = code;
+          return this;
+        }),
+        json: jest.fn((body) => {
+          emitter.emit('finish');
+          resolve({ outcome: 'blocked', statusCode: res.statusCode, body });
+        }),
+        send: jest.fn((body) => {
+          emitter.emit('finish');
+          resolve({ outcome: 'blocked', statusCode: res.statusCode, body });
+        })
+      };
+      limiter({ app: mockApp, headers: {}, ...extraReq }, res, () => {
+        emitter.emit('finish');
+        resolve({ outcome: 'next', statusCode: res.statusCode });
+      });
+    });
+
     it('exposes apiLimiter, authLimiter, and registerLimiter as middleware functions', () => {
       expect(typeof apiLimiter).toBe('function');
       expect(typeof authLimiter).toBe('function');
@@ -11,15 +42,7 @@ describe('security middlewares', () => {
     it('handles OPTIONS preflight, Bearer JWT, malformed JWT, and IP fallback without crashing', async () => {
       const payload = Buffer.from(JSON.stringify({ sub: 'user-uuid-123' })).toString('base64');
       const mockApp = { get: jest.fn().mockReturnValue(1) };
-      const runLimiter = (limiter, extraReq) => new Promise((resolve) => {
-        const res = {
-          setHeader: jest.fn(),
-          status: jest.fn().mockReturnThis(),
-          json: jest.fn(() => resolve('blocked')),
-          send: jest.fn(() => resolve('blocked'))
-        };
-        limiter({ app: mockApp, headers: {}, ...extraReq }, res, () => resolve('next'));
-      });
+      const runLimiter = createRunLimiter(mockApp);
 
       const r1 = await runLimiter(apiLimiter, { method: 'OPTIONS' });
       const r2 = await runLimiter(apiLimiter, { method: 'GET', headers: { authorization: `Bearer h.${payload}.s` }, ip: '1.1.1.1' });
@@ -27,11 +50,76 @@ describe('security middlewares', () => {
       const r4 = await runLimiter(authLimiter, { method: 'POST', query: { identifier: 'TestUser' }, ip: '1.1.1.1' });
       const r5 = await runLimiter(registerLimiter, { method: 'POST', body: { email: 'test@example.com' }, ip: '1.1.1.1' });
 
-      expect(r1).toBe('next');
-      expect(r2).toBe('next');
-      expect(r3).toBe('next');
-      expect(r4).toBe('next');
-      expect(r5).toBe('next');
+      expect(r1.outcome).toBe('next');
+      expect(r2.outcome).toBe('next');
+      expect(r3.outcome).toBe('next');
+      expect(r4.outcome).toBe('next');
+      expect(r5.outcome).toBe('next');
+    });
+
+    it('blocks authLimiter on the 6th failed attempt with x-forwarded-for even when req.ip varies', async () => {
+      const mockApp = { get: jest.fn().mockReturnValue(1) };
+      const runLimiter = createRunLimiter(mockApp);
+
+      for (let i = 0; i < 5; i += 1) {
+        const res = await runLimiter(
+          authLimiter,
+          {
+            method: 'POST',
+            body: { identifier: 'victim@example.com' },
+            headers: { 'x-forwarded-for': '203.0.113.10, 10.0.0.1' },
+            ip: `10.0.0.${i + 1}`
+          },
+          401
+        );
+        expect(res.outcome).toBe('next');
+      }
+
+      const sixth = await runLimiter(
+        authLimiter,
+        {
+          method: 'POST',
+          body: { identifier: 'VICTIM@EXAMPLE.COM' },
+          headers: { 'x-forwarded-for': '203.0.113.10, 10.0.0.99' },
+          ip: '10.0.0.99'
+        },
+        401
+      );
+
+      expect(sixth.outcome).toBe('blocked');
+      expect(sixth.statusCode).toBe(429);
+      expect(sixth.body.message).toContain('15 minutos');
+
+      const otherAccount = await runLimiter(
+        authLimiter,
+        {
+          method: 'POST',
+          body: { identifier: 'other@example.com' },
+          headers: { 'x-forwarded-for': '203.0.113.10, 10.0.0.99' },
+          ip: '10.0.0.99'
+        },
+        401
+      );
+      expect(otherAccount.outcome).toBe('next');
+    });
+
+    it('does not count successful authLimiter responses toward the 5-attempt limit', async () => {
+      const mockApp = { get: jest.fn().mockReturnValue(1) };
+      const runLimiter = createRunLimiter(mockApp);
+
+      for (let i = 0; i < 7; i += 1) {
+        const res = await runLimiter(
+          authLimiter,
+          {
+            method: 'POST',
+            body: { identifier: 'happy@example.com' },
+            headers: { 'x-forwarded-for': '203.0.113.20' },
+            ip: '203.0.113.20'
+          },
+          200
+        );
+        expect(res.outcome).toBe('next');
+      }
     });
   });
 
