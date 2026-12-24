@@ -9,13 +9,13 @@ import { Dices, X, Upload } from 'lucide-react';
 import { useToast } from '@/shared/contexts/ToastContext';
 import { rabbitService } from '../services/rabbit.service';
 import { raceService } from '@/modules/races/services/race.service';
+import { assignmentService } from '@/modules/assignments/services/assignment.service';
 import type { Rabbit } from '../types/rabbit.types';
-import type { Race } from '@/modules/races/types/race.types';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuthContext } from '@/modules/auth/contexts/AuthContext';
 import { useSupabase } from '@/hooks/useSupabase';
 import { ImagePlaceholder } from '@/shared/ui/ImagePlaceholder';
 import Image from 'next/image';
-
 import { calculateEstimatedWeight, calculateAgeMonths } from '@/modules/growth/utils/growthEstimations';
 
 const schema = z.object({
@@ -24,7 +24,7 @@ const schema = z.object({
   name: z.string().min(1, 'El nombre es obligatorio.').max(50, 'Máximo 50 caracteres.'),
   sex: z.enum(['macho', 'hembra'], { required_error: 'Selecciona el género.' }),
   birthDate: z.string().min(1, 'La fecha de nacimiento es obligatoria.'),
-  weight: z.coerce.number().min(0.01).max(4.5, 'Máximo 4.5 kg.'),
+  weight: z.coerce.number().min(0.01, 'Mínimo 0.01 kg.').max(5.5, 'Máximo 5.5 kg.'),
   purpose: z.enum(['Reproducción', 'Engorde'], { required_error: 'Selecciona el propósito.' }),
 });
 
@@ -42,22 +42,44 @@ interface RabbitFormProps {
   resetOnSuccess?: boolean;
 }
 
-
-
-export function RabbitForm({ mode, defaultValues, rabbitId, onSuccess, onCancel, hideCancel, readOnlyRace, suppressSuccessToast = false, resetOnSuccess = true }: Readonly<RabbitFormProps>) {
-
-  const [races, setRaces] = useState<Race[]>([]);
+export function RabbitForm({
+  mode,
+  defaultValues,
+  rabbitId,
+  onSuccess,
+  onCancel,
+  hideCancel,
+  readOnlyRace,
+  suppressSuccessToast = false,
+  resetOnSuccess = true,
+}: Readonly<RabbitFormProps>) {
+  const { user } = useAuthContext();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const [imageUrl, setImageUrl] = useState<string | undefined>();
   const [originalImageUrl, setOriginalImageUrl] = useState<string | undefined>();
   const [uploading, setUploading] = useState(false);
+  const [selectedCageId, setSelectedCageId] = useState<string>('');
+  const createAnotherRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { uploadRabbitImage, deleteRabbitImage } = useSupabase();
   const [suggestingName, setSuggestingName] = useState(false);
 
+  const { data: racesData } = useQuery({
+    queryKey: ['races', 'all'],
+    queryFn: () => raceService.getAll({ page: 1, limit: 1000 }),
+    staleTime: 1000 * 60 * 5,
+  });
+  const races = racesData?.races || [];
+
+  const { data: operativeCages = [] } = useQuery({
+    queryKey: ['operativeCages', user?.activeGalponId],
+    queryFn: () => assignmentService.getOperativeCages(),
+    enabled: mode === 'create' && !readOnlyRace && Boolean(user?.activeGalponId),
+    staleTime: 60 * 1000,
+  });
+
   useEffect(() => {
-    raceService.getAll().then(res => setRaces(res.races || [])).catch(() => {});
     if (mode === 'edit' && defaultValues) {
       setImageUrl(defaultValues.imageUrl);
       setOriginalImageUrl(defaultValues.imageUrl);
@@ -66,6 +88,8 @@ export function RabbitForm({ mode, defaultValues, rabbitId, onSuccess, onCancel,
 
   const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
     defaultValues: defaultValues ? {
       ...defaultValues,
       birthDate: defaultValues.birthDate ? new Date(defaultValues.birthDate).toISOString().split('T')[0] : '',
@@ -76,6 +100,12 @@ export function RabbitForm({ mode, defaultValues, rabbitId, onSuccess, onCancel,
   const selectedRace = watch('race');
   const selectedPurpose = watch('purpose');
   const selectedBirthDate = watch('birthDate');
+
+  useEffect(() => {
+    if (mode === 'create' && !readOnlyRace && !selectedRace && races.length === 1) {
+      setValue('race', races[0].name, { shouldValidate: true });
+    }
+  }, [mode, readOnlyRace, selectedRace, races, setValue]);
 
   const isInitialMountRef = useRef(true);
   const prevDateRef = useRef(defaultValues?.birthDate ? new Date(defaultValues.birthDate).toISOString().split('T')[0] : '');
@@ -126,7 +156,6 @@ export function RabbitForm({ mode, defaultValues, rabbitId, onSuccess, onCancel,
   };
 
   const onSubmit = async (values: FormValues) => {
-
     try {
       if (mode === 'create') {
         const payload = {
@@ -139,20 +168,62 @@ export function RabbitForm({ mode, defaultValues, rabbitId, onSuccess, onCancel,
           imageUrl: imageUrl || undefined,
         };
         const createdRabbit = await rabbitService.create(payload);
-        if (!suppressSuccessToast) {
-          showToast('Conejo registrado exitosamente.', 'success');
+
+        let assignedOk = false;
+        if (selectedCageId && createdRabbit?.id) {
+          try {
+            await assignmentService.assign({
+              cageId: Number(selectedCageId),
+              rabbitIds: [createdRabbit.id],
+            });
+            assignedOk = true;
+          } catch (assignErr) {
+            showToast(
+              assignErr instanceof Error
+                ? `Conejo creado, pero no se pudo asignar a la jaula: ${assignErr.message}`
+                : 'Conejo creado, pero no se pudo asignar a la jaula.',
+              'warning'
+            );
+          }
         }
 
+        if (!suppressSuccessToast) {
+          showToast(
+            assignedOk ? 'Conejo registrado y asignado a la jaula.' : 'Conejo registrado exitosamente.',
+            'success'
+          );
+        }
 
         queryClient.invalidateQueries({ queryKey: ['rabbits'] });
         queryClient.invalidateQueries({ queryKey: ['dashboardCalendar'] });
         queryClient.invalidateQueries({ queryKey: ['assignments'] });
         queryClient.invalidateQueries({ queryKey: ['assignedRabbits'] });
         queryClient.invalidateQueries({ queryKey: ['availableRabbits'] });
+        queryClient.invalidateQueries({ queryKey: ['operativeCages'] });
+        queryClient.invalidateQueries({ queryKey: ['cages'] });
+
+        const keepCreating = createAnotherRef.current;
+        createAnotherRef.current = false;
+
+        if (keepCreating) {
+          reset({
+            race: values.race,
+            birthDate: values.birthDate,
+            purpose: values.purpose,
+            sex: values.sex,
+            weight: values.weight,
+            name: '',
+          });
+          setImageUrl(undefined);
+          setSelectedCageId('');
+          return;
+        }
+
         await onSuccess?.(createdRabbit);
         if (resetOnSuccess) {
           reset();
           setImageUrl(undefined);
+          setSelectedCageId('');
         }
       } else {
         const updateData: any = {
@@ -241,7 +312,7 @@ export function RabbitForm({ mode, defaultValues, rabbitId, onSuccess, onCancel,
           placeholder="Selecciona una raza"
           error={errors.race?.message}
           value={selectedRace || ''}
-          onChange={(e) => setValue('race', e.target.value)}
+          onChange={(e) => setValue('race', e.target.value, { shouldValidate: true })}
           disabled={readOnlyRace}
         />
       )}
@@ -253,7 +324,7 @@ export function RabbitForm({ mode, defaultValues, rabbitId, onSuccess, onCancel,
         placeholder="Selecciona el género"
         error={errors.sex?.message}
         value={selectedSex || ''}
-        onChange={(e) => setValue('sex', e.target.value as 'macho' | 'hembra')}
+        onChange={(e) => setValue('sex', e.target.value as 'macho' | 'hembra', { shouldValidate: true })}
       />
 
       <div className="flex items-end gap-2">
@@ -295,7 +366,7 @@ export function RabbitForm({ mode, defaultValues, rabbitId, onSuccess, onCancel,
           placeholder="Selecciona el propósito"
           error={errors.purpose?.message}
           value={selectedPurpose || ''}
-          onChange={(e) => setValue('purpose', e.target.value as 'Reproducción' | 'Engorde')}
+          onChange={(e) => setValue('purpose', e.target.value as 'Reproducción' | 'Engorde', { shouldValidate: true })}
         />
       </div>
 
@@ -305,10 +376,23 @@ export function RabbitForm({ mode, defaultValues, rabbitId, onSuccess, onCancel,
         step="0.01"
         required
         min={0.01}
-        max={4.5}
+        max={5.5}
         error={errors.weight?.message}
         {...register('weight')}
       />
+
+      {mode === 'create' && !readOnlyRace && operativeCages.length > 0 && (
+        <Select
+          label="Asignar a jaula ahora"
+          options={operativeCages.map((c: any) => ({
+            value: String(c.id),
+            label: `Jaula ${c.number} - ${c.type} - ${c.assignedCount || 0}/${c.capacity}`,
+          }))}
+          placeholder="Sin asignar por ahora"
+          value={selectedCageId}
+          onChange={(e) => setSelectedCageId(e.target.value)}
+        />
+      )}
 
       <div className="border-t border-default pt-3 mt-1">
         <span className="block text-sm font-medium text-muted mb-2">Fotografía del conejo</span>
@@ -319,7 +403,7 @@ export function RabbitForm({ mode, defaultValues, rabbitId, onSuccess, onCancel,
               alt="Foto del conejo"
               fill
               unoptimized
-              priority={true}
+              loading="lazy"
               className="object-contain rounded-lg"
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             />
@@ -344,13 +428,6 @@ export function RabbitForm({ mode, defaultValues, rabbitId, onSuccess, onCancel,
           onChange={handleImageUpload}
           disabled={uploading}
           className="hidden"
-
-
-
-
-
-
-
         />
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5">
           <button
@@ -375,7 +452,7 @@ export function RabbitForm({ mode, defaultValues, rabbitId, onSuccess, onCancel,
         </div>
       </div>
 
-      <div className="flex gap-3 justify-end pt-4 border-t border-default">
+      <div className="flex flex-wrap gap-3 justify-end pt-4 border-t border-default">
         {!hideCancel && (
           <Button
             type="button"
@@ -386,10 +463,25 @@ export function RabbitForm({ mode, defaultValues, rabbitId, onSuccess, onCancel,
             Cancelar
           </Button>
         )}
+        {mode === 'create' && !readOnlyRace && (
+          <Button
+            type="submit"
+            variant="outline"
+            disabled={isSubmitting || uploading}
+            onClick={() => {
+              createAnotherRef.current = true;
+            }}
+          >
+            Guardar y crear otro
+          </Button>
+        )}
         <Button
           type="submit"
           variant="primary"
           disabled={isSubmitting || uploading}
+          onClick={() => {
+            createAnotherRef.current = false;
+          }}
         >
           {getSubmitLabel()}
         </Button>

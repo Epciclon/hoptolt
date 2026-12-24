@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import { useActiveGalpon } from '../hooks/useActiveGalpon';
+import { useAuthContext } from '@/modules/auth/contexts/AuthContext';
 import { Alert, Card } from '@/shared/ui';
 import { SelectActiveGalpon } from './SelectActiveGalpon';
 
@@ -12,9 +13,14 @@ interface GalponGuardProps {
 }
 
 export function GalponGuard({ children, requireGalpon = true, customMessage, customDescription }: Readonly<GalponGuardProps>) {
+  const { user } = useAuthContext();
   const { activeGalpon, loading } = useActiveGalpon();
 
-  if (loading) {
+  if (!requireGalpon) {
+    return <>{children}</>;
+  }
+
+  if (loading && !user?.activeGalponId) {
     return (
       <div className="flex items-center justify-center py-12">
         <div className="text-center">
@@ -25,7 +31,7 @@ export function GalponGuard({ children, requireGalpon = true, customMessage, cus
     );
   }
 
-  if (requireGalpon && !activeGalpon) {
+  if (!activeGalpon && !user?.activeGalponId) {
     return (
       <div className="p-4 max-w-4xl mx-auto">
         <Alert

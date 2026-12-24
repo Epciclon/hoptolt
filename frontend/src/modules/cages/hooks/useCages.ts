@@ -3,9 +3,11 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { cageService, GetCagesParams } from '../services/cage.service';
+import { useAuthContext } from '@/modules/auth/contexts/AuthContext';
 
 export function useCages(initialParams?: GetCagesParams) {
   const queryClient = useQueryClient();
+  const { user } = useAuthContext();
 
   const [page, setPage] = useState(initialParams?.page || 1);
   const [limit, setLimit] = useState(initialParams?.limit || 12);
@@ -19,9 +21,10 @@ export function useCages(initialParams?: GetCagesParams) {
     error: queryError,
     refetch: fetchCages,
   } = useQuery({
-    queryKey: ['cages', 'all'],
+    queryKey: ['cages', 'all', user?.activeGalponId],
     queryFn: () => cageService.getAll({ page: 1, limit: 1000 }),
-    staleTime: 60 * 1000,
+    enabled: Boolean(user?.activeGalponId),
+    staleTime: 2 * 60 * 1000,
   });
 
   const filteredCages = useMemo(() => {

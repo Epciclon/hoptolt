@@ -205,7 +205,8 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
 
   const handleRegisterMortality = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!toRegisterMortality || mortalityKits === '' || mortalityKits <= 0) return;
+    const maxDeadKits = toRegisterMortality?.bornKits ?? 25;
+    if (!toRegisterMortality || mortalityKits === '' || !Number.isInteger(Number(mortalityKits)) || mortalityKits < 1 || mortalityKits > maxDeadKits) return;
 
     if (!mortalityCause || !mortalityCauseSearch.trim()) {
       showToast('Por favor, selecciona una causa de baja de la lista.', 'error');
@@ -290,7 +291,7 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
 
   const handleRegisterKits = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!toRegisterKits || bornKits === '' || bornKits < 0) return;
+    if (!toRegisterKits || bornKits === '' || !Number.isInteger(Number(bornKits)) || bornKits < 0 || bornKits > 25) return;
 
     setRegisteringKits(true);
     try {
@@ -552,10 +553,17 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
             <Input
               label="Gazapos Muertos"
               type="number"
-              min="1"
+              min={1}
+              max={toRegisterMortality?.bornKits ?? 25}
+              step={1}
               required
               value={mortalityKits}
               onChange={(e) => setMortalityKits(e.target.value ? Number(e.target.value) : '')}
+              error={
+                mortalityKits !== '' && (mortalityKits < 1 || mortalityKits > (toRegisterMortality?.bornKits ?? 25) || !Number.isInteger(Number(mortalityKits)))
+                  ? `Debe ser un entero entre 1 y ${toRegisterMortality?.bornKits ?? 25}.`
+                  : undefined
+              }
             />
 
             <Input
@@ -698,10 +706,17 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
             <Input
               label="Cantidad de Gazapos"
               type="number"
-              min="0"
+              min={0}
+              max={25}
+              step={1}
               required
               value={bornKits}
               onChange={(e) => setBornKits(e.target.value ? Number(e.target.value) : '')}
+              error={
+                bornKits !== '' && (bornKits < 0 || bornKits > 25 || !Number.isInteger(Number(bornKits)))
+                  ? 'Debe ser un entero entre 0 y 25.'
+                  : undefined
+              }
               placeholder="Ej. 6"
             />
           </div>
@@ -713,7 +728,7 @@ export function GazaposView({ searchTerm, onSearchChange }: Readonly<GazaposView
             <Button
               type="submit"
               variant="primary"
-              disabled={bornKits === '' || bornKits < 0 || registeringKits}
+              disabled={bornKits === '' || bornKits < 0 || bornKits > 25 || !Number.isInteger(Number(bornKits)) || registeringKits}
               loading={registeringKits}
             >
               Guardar Gazapos

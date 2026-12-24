@@ -82,7 +82,10 @@ class MortalityService {
     }
 
     async _processKitsMortality(rabbitId, cause, observations, dDate, numberOfKits, galponId, profileId) {
-        if (!numberOfKits || numberOfKits <= 0) throw new AppError('Debe especificar un número válido de gazapos.', 400);
+        const kitsNum = Number(numberOfKits);
+        if (!numberOfKits || !Number.isInteger(kitsNum) || kitsNum < 1 || kitsNum > 25) {
+            throw new AppError('Debe especificar un número entero válido de gazapos entre 1 y 25.', 400);
+        }
 
         const { Reproduction, Mortality } = require('../../domain/models');
         const { Op } = require('sequelize');
@@ -91,7 +94,11 @@ class MortalityService {
             where: { femaleId: rabbitId, status: 'lactancia' }
         });
 
-        if (activeLactation && activeLactation.bornKits !== null && (activeLactation.bornKits - numberOfKits <= 0)) {
+        if (activeLactation && activeLactation.bornKits !== null && kitsNum > activeLactation.bornKits) {
+            throw new AppError(`La cantidad de gazapos no puede superar los ${activeLactation.bornKits} gazapos registrados.`, 400);
+        }
+
+        if (activeLactation && activeLactation.bornKits !== null && (activeLactation.bornKits - kitsNum <= 0)) {
             const previousMortalities = await Mortality.findAll({
                 where: { rabbitId, isKits: true, createdAt: { [Op.gte]: activeLactation.mountDate } }
             });

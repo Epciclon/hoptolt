@@ -4,8 +4,8 @@ const validateCreateCage = (req, res, next) => {
 
     if (quantity === undefined || quantity === null || quantity === '') {
         errors.push('La cantidad de jaulas es obligatoria.');
-    } else if (!Number.isInteger(Number(quantity)) || Number(quantity) <= 0 || Number(quantity) > 9999) {
-        errors.push('La cantidad debe ser un entero positivo menor o igual a 9999.');
+    } else if (!Number.isInteger(Number(quantity)) || Number(quantity) < 1 || Number(quantity) > 200) {
+        errors.push('La cantidad debe ser un entero entre 1 y 200.');
     }
 
     if (!type || !['engorde', 'reproducción'].includes(type)) {
@@ -18,8 +18,8 @@ const validateCreateCage = (req, res, next) => {
         errors.push('La capacidad debe ser un número entero positivo.');
     } else if (type === 'reproducción' && Number(capacity) !== 1) {
         errors.push('La capacidad máxima para jaula de reproducción es 1.');
-    } else if (type === 'engorde' && (Number(capacity) < 1 || Number(capacity) > 100)) {
-        errors.push('La capacidad para jaula de engorde debe ser entre 1 y 100.');
+    } else if (type === 'engorde' && (Number(capacity) < 1 || Number(capacity) > 12)) {
+        errors.push('La capacidad para jaula de engorde debe ser entre 1 y 12.');
     }
 
     if (status && !['operativa', 'mantenimiento'].includes(status)) {

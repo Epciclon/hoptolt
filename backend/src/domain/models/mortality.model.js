@@ -18,7 +18,12 @@ const Mortality = sequelize.define('Mortality', {
     },
     numberOfKits: {
         type: DataTypes.INTEGER,
-        allowNull: true
+        allowNull: true,
+        validate: {
+            isInt: true,
+            min: 1,
+            max: 25
+        }
     },
     observations: {
         type: DataTypes.TEXT,

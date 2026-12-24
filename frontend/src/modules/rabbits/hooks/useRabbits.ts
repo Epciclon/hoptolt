@@ -4,9 +4,11 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { rabbitService, type GetRabbitsParams } from '../services/rabbit.service';
 import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
+import { useAuthContext } from '@/modules/auth/contexts/AuthContext';
 
 export function useRabbits(initialParams?: GetRabbitsParams) {
   const queryClient = useQueryClient();
+  const { user } = useAuthContext();
 
   const [page, setPage] = useState(initialParams?.page || 1);
   const [limit, setLimit] = useState(initialParams?.limit || 12);
@@ -22,8 +24,9 @@ export function useRabbits(initialParams?: GetRabbitsParams) {
     error: queryError,
     refetch: fetchRabbits,
   } = useQuery({
-    queryKey: ['rabbits', { page, limit, search: debouncedSearch, race, sex, purpose }],
+    queryKey: ['rabbits', user?.activeGalponId, { page, limit, search: debouncedSearch, race, sex, purpose }],
     queryFn: () => rabbitService.getAll({ page, limit, search: debouncedSearch, race, sex, purpose }),
+    enabled: Boolean(user?.activeGalponId),
     placeholderData: (previousData) => previousData,
   });
 

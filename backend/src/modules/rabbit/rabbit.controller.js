@@ -8,7 +8,9 @@ exports.registerRabbit = catchAsync(async (req, res) => {
 });
 
 exports.getRabbit = catchAsync(async (req, res) => {
-    const rabbit = await rabbitService.getRabbit(req.params.id, req.user.id);
+    const rabbit = req.membership
+        ? await rabbitService.getRabbit(req.params.id, req.user.id, { skipAccessCheck: true })
+        : await rabbitService.getRabbit(req.params.id, req.user.id);
     res.status(200).json({ success: true, rabbit: toRabbitDTO(rabbit) });
 });
 
@@ -21,7 +23,9 @@ exports.getAllRabbits = catchAsync(async (req, res) => {
         sex: req.query.sex,
         purpose: req.query.purpose
     };
-    const result = await rabbitService.getAllRabbits(req.galponId, req.user.id, filters, page, limit);
+    const result = req.membership
+        ? await rabbitService.getAllRabbits(req.galponId, req.user.id, filters, page, limit, { skipAccessCheck: true })
+        : await rabbitService.getAllRabbits(req.galponId, req.user.id, filters, page, limit);
     res.status(200).json({
         success: true,
         rabbits: result.data.map(toRabbitDTO),

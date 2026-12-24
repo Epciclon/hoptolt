@@ -14,13 +14,13 @@ import { useQueryClient } from '@tanstack/react-query';
 const schema = z.object({
   quantity: z.coerce.number({
     invalid_type_error: 'La cantidad es obligatoria'
-  }).int('La cantidad debe ser un entero').min(1, 'La cantidad debe ser mayor o igual a 1').max(9999, 'La cantidad debe ser menor o igual a 9999'),
+  }).int('La cantidad debe ser un entero').min(1, 'La cantidad debe ser mayor o igual a 1').max(200, 'Máximo 200 jaulas por lote'),
   type: z.enum(['engorde', 'reproducción'], {
     errorMap: () => ({ message: 'El tipo de jaula debe ser engorde o reproducción' })
   }),
   capacity: z.coerce.number({
     invalid_type_error: 'La capacidad es obligatoria'
-  }).int('La capacidad debe ser un entero').min(1, 'La capacidad debe ser mayor o igual a 1').max(100, 'La capacidad debe ser menor o igual a 100'),
+  }).int('La capacidad debe ser un entero').min(1, 'La capacidad debe ser mayor o igual a 1').max(12, 'La capacidad debe ser menor o igual a 12'),
   status: z.enum(['operativa', 'mantenimiento'], {
     errorMap: () => ({ message: 'El estado debe ser operativa o mantenimiento' })
   }),
@@ -28,8 +28,8 @@ const schema = z.object({
   (data) => !(data.type === 'reproducción' && data.capacity !== 1),
   { message: 'La capacidad para reproducción debe ser 1.', path: ['capacity'] },
 ).refine(
-  (data) => !(data.type === 'engorde' && (data.capacity < 1 || data.capacity > 100)),
-  { message: 'La capacidad para engorde debe ser entre 1 y 100.', path: ['capacity'] },
+  (data) => !(data.type === 'engorde' && (data.capacity < 1 || data.capacity > 12)),
+  { message: 'La capacidad para engorde debe ser entre 1 y 12.', path: ['capacity'] },
 );
 
 type FormValues = z.infer<typeof schema>;
@@ -49,8 +49,10 @@ export function CageForm({ defaultValues, cageId, mode, onSuccess, onCancel }: R
 
   const { register, handleSubmit, formState: { errors, isSubmitting }, watch, setValue } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
     defaultValues: {
-      quantity: 1, // Por defecto al editar y crear es 1
+      quantity: 1,
       type: defaultValues?.type ?? 'reproducción',
       capacity: defaultValues?.capacity ?? 1,
       status: (defaultValues?.status as 'operativa' | 'mantenimiento') ?? 'operativa',
@@ -106,9 +108,17 @@ export function CageForm({ defaultValues, cageId, mode, onSuccess, onCancel }: R
         <Input
           label="Cantidad de Jaulas a crear"
           type="number"
+          min={1}
+          max={200}
+          step={1}
           required
-          placeholder="Ej: 5"
+          placeholder="Entre 1 y 200"
           error={errors.quantity?.message}
+          onKeyDown={(e) => {
+            if (e.key === '-' || e.key === 'e' || e.key === 'E' || e.key === '+' || e.key === '.') {
+              e.preventDefault();
+            }
+          }}
           {...register('quantity')}
         />
       )}
@@ -128,10 +138,18 @@ export function CageForm({ defaultValues, cageId, mode, onSuccess, onCancel }: R
       <Input
         label={mode === 'create' ? 'Capacidad por jaula' : 'Capacidad'}
         type="number"
+        min={1}
+        max={selectedType === 'reproducción' ? 1 : 12}
+        step={1}
         required
-        placeholder="Máx. 6 para engorde, 1 para reproducción"
+        placeholder="Entre 1 y 12 para engorde"
         error={errors.capacity?.message}
         disabled={selectedType === 'reproducción'}
+        onKeyDown={(e) => {
+          if (e.key === '-' || e.key === 'e' || e.key === 'E' || e.key === '+' || e.key === '.') {
+            e.preventDefault();
+          }
+        }}
         {...register('capacity')}
       />
 

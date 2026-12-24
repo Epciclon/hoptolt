@@ -6,13 +6,14 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 10000,
+  timeout: 30000,
   paramsSerializer: {
     indexes: null,
   },
 });
 
 let isRefreshing = false;
+let pendingProactiveRefresh: Promise<string | null> | null = null;
 let failedQueue: Array<{
   resolve: (value?: any) => void;
   reject: (reason?: any) => void;
@@ -36,9 +37,23 @@ api.interceptors.request.use(async (config) => {
     if (session?.access_token) {
       const nowSeconds = Math.floor(Date.now() / 1000);
       if (session.expires_at && session.expires_at - nowSeconds < 90) {
-        const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
-        if (!refreshError && refreshed?.session?.access_token) {
-          config.headers.Authorization = `Bearer ${refreshed.session.access_token}`;
+        if (!pendingProactiveRefresh) {
+          pendingProactiveRefresh = supabase.auth
+            .refreshSession()
+            .then(({ data: refreshed, error: refreshError }: { data: any; error: any }) => {
+              if (!refreshError && refreshed?.session?.access_token) {
+                return refreshed.session.access_token;
+              }
+              return null;
+            })
+            .catch(() => null)
+            .finally(() => {
+              pendingProactiveRefresh = null;
+            });
+        }
+        const refreshedToken = await pendingProactiveRefresh;
+        if (refreshedToken) {
+          config.headers.Authorization = `Bearer ${refreshedToken}`;
           return config;
         }
       }
@@ -61,8 +76,8 @@ async function handleSessionSignOut() {
   try {
     const supabase = createClient();
     await supabase.auth.signOut();
-  } catch {
-    return;
+  } catch (err) {
+    console.warn('Error al cerrar sesión:', err);
   }
   if (typeof window !== 'undefined') {
     window.location.href = '/login';
@@ -120,12 +135,26 @@ api.interceptors.response.use(
       return handleRefreshToken(originalRequest);
     }
 
+    const status = error.response?.status;
+    let fallbackMessage = 'Error de conexión. Verifica tu internet e intenta nuevamente.';
+    if (error.code === 'ECONNABORTED' || String(error.message || '').toLowerCase().includes('timeout')) {
+      fallbackMessage = 'El servidor está tardando en responder. Espera unos segundos e intenta nuevamente.';
+    } else if (status === 502 || status === 503 || status === 504) {
+      fallbackMessage = 'El servicio no está disponible temporalmente. Intenta nuevamente en unos segundos.';
+    }
+
     const message =
       error.response?.data?.message ||
       error.response?.data?.errors?.join(', ') ||
-      'Error de conexión. Intente nuevamente.';
+      fallbackMessage;
 
-    throw new Error(message);
+    const enrichedError = Object.assign(new Error(message), {
+      status,
+      code: error.code,
+      response: error.response,
+    });
+
+    throw enrichedError;
   }
 );
 

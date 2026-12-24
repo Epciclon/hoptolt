@@ -8,19 +8,19 @@ import { rabbitService } from '@/modules/rabbits/services/rabbit.service';
 import type { Rabbit } from '@/modules/rabbits/types/rabbit.types';
 
 export default function RabbitEditPage() {
-  const { id } = useParams<{ id: string }>();
-  const rabbitId = Number.parseInt(id);
+  const { code } = useParams<{ code: string }>();
   const [rabbit, setRabbit] = useState<Rabbit | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (!code) return;
     rabbitService
-      .getById(rabbitId)
+      .getByCode(decodeURIComponent(code))
       .then(setRabbit)
       .catch((err: Error) => setError(err.message))
       .finally(() => setLoading(false));
-  }, [rabbitId]);
+  }, [code]);
 
   return (
     <Card>

@@ -2,8 +2,8 @@ const { Sequelize } = require('sequelize');
 require('dotenv').config();
 
 const dialectOptions = process.env.DATABASE_URL?.includes('supabase')
-    ? { ssl: { rejectUnauthorized: false } }
-    : {};
+    ? { ssl: { rejectUnauthorized: false }, keepAlive: true }
+    : { keepAlive: true };
 
 const sequelize = new Sequelize(process.env.DATABASE_URL, {
     dialect: 'postgres',

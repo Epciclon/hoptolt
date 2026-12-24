@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { authService } from '@/modules/auth/services/auth.service';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { AuthLayout } from '@/modules/auth/components/AuthLayout';
 import { useToast } from '@/shared/contexts/ToastContext';
 import { useAuthContext } from '@/modules/auth/contexts/AuthContext';
@@ -128,6 +128,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const [registerError, setRegisterError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && user && !isRedirecting) {
@@ -137,6 +138,8 @@ export default function RegisterPage() {
 
   const { register, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
   });
 
   const termsAccepted = watch('terms');
@@ -148,16 +151,19 @@ export default function RegisterPage() {
 
   const onSubmit = async (values: FormValues) => {
     if (isBusy) return;
+    setRegisterError(null);
     try {
       await authService.register(values);
       setIsRedirecting(true);
-      showToast('Registro exitoso. Por favor revisa la bandeja de entrada de tu correo electrónico (o spam) para verificar tu cuenta antes de iniciar sesión.', 'success');
+      showToast('Registro exitoso. Por favor revisa la bandeja de entrada de tu correo electrónico o spam para verificar tu cuenta antes de iniciar sesión.', 'success');
       setTimeout(() => {
         router.push('/login?registered=true');
       }, 5000);
     } catch (err: any) {
       setIsRedirecting(false);
-      showToast(err instanceof Error ? err.message : 'Error al registrar la cuenta.', 'error');
+      const msg = err instanceof Error ? err.message : 'Error al registrar la cuenta.';
+      setRegisterError(msg);
+      showToast(msg, 'error');
     }
   };
 
@@ -201,7 +207,7 @@ export default function RegisterPage() {
           id="email"
           label="Correo Electrónico"
           type="email"
-          placeholder="javierjacome0w0@gmail.com"
+          placeholder="correo@ejemplo.com"
           registration={register('email')}
           errorMessage={errors.email?.message}
         />
@@ -241,6 +247,13 @@ export default function RegisterPage() {
           </label>
           {errors.terms && <p className="text-red-500 text-sm mt-1 ml-8">{errors.terms.message}</p>}
         </div>
+
+        {registerError && (
+          <div role="alert" className="flex items-start gap-2.5 p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300 text-sm">
+            <AlertCircle size={18} className="shrink-0 mt-0.5" />
+            <span>{registerError}</span>
+          </div>
+        )}
 
         <button
           type="submit"

@@ -44,6 +44,8 @@ function UsersPageContent() {
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
     defaultValues: { email: '' }
   });
 
@@ -135,29 +137,46 @@ function UsersPageContent() {
         content = <div className="p-8 text-center text-muted">No se encontraron trabajadores que coincidan con la búsqueda.</div>;
       } else {
         content = filteredWorkers.map(worker => (
-          <button 
-          key={worker.id} 
-          type="button"
-          className="w-full text-left bg-transparent border-none outline-none p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 hover:bg-primary-50 dark:hover:bg-primary-900/20 border-b border-default cursor-pointer transition-colors group block"
-          onClick={() => setWorkerToView(worker)}
-        >
-          <div className="min-w-0 flex-1">
-            <div className="font-semibold text-main text-sm sm:text-base leading-snug">{worker.profile?.fullName}</div>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted mt-0.5 break-all">
-              <span>{worker.profile?.email}</span>
-              {worker.profile?.username && (
-                <>
-                  <span className="text-theme-faint">•</span>
-                  <span>@{worker.profile?.username}</span>
-                </>
-              )}
+          <div
+            key={worker.id}
+            className="w-full p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4 hover:bg-primary-50/60 dark:hover:bg-primary-900/20 border-b border-default transition-colors"
+          >
+            <button
+              type="button"
+              onClick={() => setWorkerToView(worker)}
+              className="min-w-0 flex-1 text-left bg-transparent border-none outline-none cursor-pointer"
+            >
+              <div className="font-semibold text-main text-sm sm:text-base leading-snug">{worker.profile?.fullName}</div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted mt-0.5 break-all">
+                <span>{worker.profile?.email}</span>
+                {worker.profile?.username && (
+                  <>
+                    <span className="text-theme-faint">•</span>
+                    <span>@{worker.profile?.username}</span>
+                  </>
+                )}
+              </div>
+            </button>
+            <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setWorkerToEdit(worker)}
+              >
+                Editar
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => setWorkerToView(worker)}
+              >
+                Ver detalles
+              </Button>
             </div>
           </div>
-          <span className="text-xs font-medium text-primary-600 dark:text-primary-400 sm:text-theme-faint sm:group-hover:text-primary-600 dark:sm:group-hover:text-primary-400 shrink-0 self-end sm:self-auto transition-colors whitespace-nowrap">
-            Ver detalles →
-          </span>
-        </button>
-      ));
+        ));
       }
     }
 

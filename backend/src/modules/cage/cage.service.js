@@ -67,12 +67,12 @@ class CageService {
         return createdCages;
     }
 
-    async getCageById(id, galponId, profileId) {
+    async getCageById(id, galponId, profileId, serviceOptions = {}) {
         const cage = await cageRepository.findById(id, galponId);
         if (!cage) throw new AppError('No se encontró la jaula.', 404);
 
         const [, count] = await Promise.all([
-            this._assertGalponAccess(galponId, profileId),
+            serviceOptions.skipAccessCheck ? Promise.resolve() : this._assertGalponAccess(galponId, profileId),
             assignmentRepository.countActiveByCageId(cage.id)
         ]);
 
@@ -87,10 +87,12 @@ class CageService {
         };
     }
 
-    async getAllCages(galponId, profileId, filters = {}, page = 1, limit = 10) {
+    async getAllCages(galponId, profileId, filters = {}, page = 1, limit = 10, serviceOptions = {}) {
         if (!galponId) return createPaginatedResponse([], page, limit, 0);
 
-        await this._assertGalponAccess(galponId, profileId);
+        if (!serviceOptions.skipAccessCheck) {
+            await this._assertGalponAccess(galponId, profileId);
+        }
 
         const { limit: limitValue, offset, page: pageValue } = getPaginationParams(page, limit);
 

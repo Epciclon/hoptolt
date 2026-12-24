@@ -13,7 +13,9 @@ exports.registerCage = catchAsync(async (req, res) => {
 });
 
 exports.getCage = catchAsync(async (req, res) => {
-    const cage = await cageService.getCageById(req.params.id, req.galponId, req.user.id);
+    const cage = req.membership
+        ? await cageService.getCageById(req.params.id, req.galponId, req.user.id, { skipAccessCheck: true })
+        : await cageService.getCageById(req.params.id, req.galponId, req.user.id);
     res.status(200).json({ success: true, cage: toCageDTO(cage) });
 });
 
@@ -25,7 +27,9 @@ exports.getAllCages = catchAsync(async (req, res) => {
         type: req.query.type,
         status: req.query.status
     };
-    const result = await cageService.getAllCages(req.galponId, req.user.id, filters, page, limit);
+    const result = req.membership
+        ? await cageService.getAllCages(req.galponId, req.user.id, filters, page, limit, { skipAccessCheck: true })
+        : await cageService.getAllCages(req.galponId, req.user.id, filters, page, limit);
     res.status(200).json({
         success: true,
         cages: result.data.map(toCageDTO),

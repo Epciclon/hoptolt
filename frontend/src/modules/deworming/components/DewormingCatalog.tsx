@@ -1,6 +1,6 @@
 'use client';
 
-import { LoadingMessage, CageGroupGrid, SelectionActionBar } from '@/shared/ui';
+import { Button, LoadingMessage, CageGroupGrid, SelectionActionBar } from '@/shared/ui';
 import { Pagination } from '@/shared/ui/Pagination';
 import { useToast } from '@/shared/contexts/ToastContext';
 import { useDeworming } from '../hooks/useDeworming';
@@ -24,13 +24,24 @@ export function DewormingCatalog({ onSuccess }: Readonly<DewormingCatalogProps>)
   
   const {
     selectedRabbitIds,
+    setSelectedRabbitIds,
     toggleRabbit,
+    selectAllRabbits,
+    isAllRabbitsSelected,
     paginatedGroups,
     currentPage,
     totalPages,
     setCurrentPage,
     clearSelection
   } = useCageSelection(assignedRabbits, searchTerm);
+
+  const toggleCageRabbits = (rabbitIds: number[]) => {
+    setSelectedRabbitIds(prev => {
+      const allSelected = rabbitIds.every(id => prev.includes(id));
+      if (allSelected) return prev.filter(id => !rabbitIds.includes(id));
+      return Array.from(new Set([...prev, ...rabbitIds]));
+    });
+  };
 
   const getRabbitLastDeworming = (rabbitId: number) => {
     const rabbitDewormings = dewormings.filter(d => d.rabbitId === rabbitId);
@@ -80,10 +91,24 @@ export function DewormingCatalog({ onSuccess }: Readonly<DewormingCatalogProps>)
         />
       </div>
 
+      {assignedRabbits.length > 0 && (
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant={isAllRabbitsSelected ? 'success' : 'secondary'}
+            size="sm"
+            onClick={selectAllRabbits}
+          >
+            {isAllRabbitsSelected ? 'Deseleccionar todos' : 'Seleccionar todos'}
+          </Button>
+        </div>
+      )}
+
       <CageGroupGrid
         cageGroups={paginatedGroups}
         selectedRabbitIds={selectedRabbitIds}
         onToggleRabbit={toggleRabbit}
+        onToggleCageRabbits={toggleCageRabbits}
         renderExtras={(rabbit) => {
           const lastDeworming = getRabbitLastDeworming(rabbit.id);
           const formattedDate = lastDeworming ? formatDateTime(lastDeworming.dewormingDate) : 'Nunca';

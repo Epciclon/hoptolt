@@ -278,6 +278,13 @@ describe('ReproductionService', () => {
       const result = await reproductionService.registerBirth(1, 1, { bornKits: 6, actualBirthDate: '2024-02-01' }, 'p1');
       expect(result.status).toBe('lactancia');
     });
+
+    it('throws 400 when bornKits exceeds max 25', async () => {
+      reproductionRepository.findById.mockResolvedValue({ id: 1, galponId: 1, status: 'gestacion', bornKits: null });
+
+      await expect(reproductionService.registerBirth(1, 1, { bornKits: 30, actualBirthDate: '2024-02-01' }, 'p1'))
+        .rejects.toMatchObject({ statusCode: 400 });
+    });
   });
 
   describe('cancelReproduction', () => {

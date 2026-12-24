@@ -105,7 +105,10 @@ class GalponService {
             throw new AppError('No se puede reducir la capacidad total por debajo del número de jaulas existentes.', 400);
         }
 
-        return galponRepository.update(galpon, data);
+        const updated = await galponRepository.update(galpon, data);
+        const { clearGalponContextCache } = require('../../common/middlewares/galponContext');
+        clearGalponContextCache(id);
+        return updated;
     }
 
     async deleteGalpon(id, profileId) {
@@ -130,6 +133,8 @@ class GalponService {
         const wasActiveGalpon = affectedProfiles.some((p) => p.id === profileId);
 
         await galponRepository.delete(galpon);
+        const { clearGalponContextCache } = require('../../common/middlewares/galponContext');
+        clearGalponContextCache(galpon.id);
 
         let nextActiveGalpon = null;
         for (const affected of affectedProfiles) {
