@@ -41,6 +41,7 @@ export function CleaningCatalog({ onSuccess }: Readonly<CleaningCatalogProps>) {
 
   const {
     selectedCageNumbers,
+    setSelectedCageNumbers,
     toggleCage,
     selectAllCages,
     allCageGroups,
@@ -199,7 +200,17 @@ export function CleaningCatalog({ onSuccess }: Readonly<CleaningCatalogProps>) {
         />
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
+        {pendingOverdueCages.length > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setSelectedCageNumbers(pendingOverdueCages.map(c => c.cageNumber))}
+          >
+            Seleccionar pendientes ({pendingOverdueCages.length})
+          </Button>
+        )}
         <Button
           type="button"
           variant={selectedCageNumbers.length === cageGroups.length && cageGroups.length > 0 ? 'success' : 'secondary'}

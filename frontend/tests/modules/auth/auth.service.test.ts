@@ -99,7 +99,7 @@ describe('authService', () => {
     expect(result).toEqual(mockSession);
   });
 
-  it('login posts to /auth/login, sets Supabase session, and syncs profile', async () => {
+  it('login posts to /auth/login and sets Supabase session', async () => {
     const supabaseModule = await import('@/utils/supabase/client');
     const mockSetSession = vi.fn().mockResolvedValue({
       data: {
@@ -115,32 +115,25 @@ describe('authService', () => {
     vi.mocked(supabaseModule.createClient).mockReturnValue({
       auth: { setSession: mockSetSession, signInWithPassword: vi.fn(), signUp: vi.fn(), signOut: vi.fn(), getSession: vi.fn(), getUser: vi.fn(), updateUser: vi.fn() },
     } as any);
-    vi.mocked(api.post)
-      .mockResolvedValueOnce({
-        data: {
-          success: true,
-          session: { access_token: 'acc-1', refresh_token: 'ref-1' },
-          user: { id: 'u-1', email: 'user@test.com' },
-        },
-      })
-      .mockResolvedValueOnce({ data: { success: true } });
+    vi.mocked(api.post).mockResolvedValueOnce({
+      data: {
+        success: true,
+        session: { access_token: 'acc-1', refresh_token: 'ref-1' },
+        user: { id: 'u-1', email: 'user@test.com' },
+      },
+    });
 
     const { authService } = await import('@/modules/auth/services/auth.service');
     await authService.login({ identifier: 'user@test.com', password: 'secret123' });
 
-    expect(api.post).toHaveBeenNthCalledWith(1, '/auth/login', {
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(api.post).toHaveBeenCalledWith('/auth/login', {
       identifier: 'user@test.com',
       password: 'secret123',
     });
     expect(mockSetSession).toHaveBeenCalledWith({
       access_token: 'acc-1',
       refresh_token: 'ref-1',
-    });
-    expect(api.post).toHaveBeenNthCalledWith(2, '/auth/sync-profile', {
-      id: 'u-1',
-      email: 'user@test.com',
-      fullName: 'Test User',
-      username: 'testuser',
     });
   });
 

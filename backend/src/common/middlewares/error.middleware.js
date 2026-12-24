@@ -20,7 +20,13 @@ const errorMiddleware = (err, req, res, next) => {
     err.statusCode = err.statusCode || 500;
     err.status = err.status || 'error';
 
-    let error = Object.assign(new AppError(err.message, err.statusCode), err);
+    let error = {
+        message: err.message,
+        statusCode: err.statusCode,
+        status: err.status,
+        isOperational: Boolean(err.isOperational),
+        name: err.name
+    };
 
     if (err.name === 'SequelizeValidationError') error = handleSequelizeValidationError(err);
     if (err.name === 'SequelizeUniqueConstraintError') error = handleSequelizeUniqueConstraintError(err);

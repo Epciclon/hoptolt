@@ -33,6 +33,7 @@ describe('errorMiddleware', () => {
 
         it('should set default statusCode to 500 when not provided', () => {
             const error = new Error('Something broke');
+            error.isOperational = true;
             errorMiddleware(error, req, res, next);
 
             expect(res.status).toHaveBeenCalledWith(500);
@@ -48,6 +49,17 @@ describe('errorMiddleware', () => {
             const error = new Error('Database connection failed');
             error.statusCode = 500;
             error.isOperational = false;
+            errorMiddleware(error, req, res, next);
+
+            expect(res.status).toHaveBeenCalledWith(500);
+            expect(res.json).toHaveBeenCalledWith({
+                success: false,
+                message: 'Error interno del servidor'
+            });
+        });
+
+        it('should hide message for unknown errors without isOperational flag', () => {
+            const error = new Error('DB internal crash');
             errorMiddleware(error, req, res, next);
 
             expect(res.status).toHaveBeenCalledWith(500);

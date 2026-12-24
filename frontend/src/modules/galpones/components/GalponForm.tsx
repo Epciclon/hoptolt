@@ -29,16 +29,16 @@ const VACCINES_PREDEFINED = [
 ];
 
 const schema = z.object({
-  name: z.string().min(1, 'El nombre es obligatorio').max(50),
+  name: z.string().min(1, 'El nombre es obligatorio').max(50, 'Máximo 50 caracteres'),
   province: z.string().min(1, 'La provincia es obligatoria'),
-  location: z.string().min(1, 'La ubicación es obligatoria').max(100),
-  totalCapacity: z.coerce.number().int().positive('Debe ser un número positivo'),
+  location: z.string().min(1, 'La ubicación es obligatoria').max(100, 'Máximo 100 caracteres'),
+  totalCapacity: z.coerce.number().int('Debe ser un número entero').min(1, 'Mínimo 1 jaula').max(999, 'Máximo 999 jaulas'),
   foodTypes: z.array(z.string()).min(1, 'Selecciona al menos un tipo de alimento'),
   vaccines: z.array(z.object({
     name: z.string().min(1, 'El nombre de la vacuna es obligatorio'),
-    period: z.coerce.number().int().positive('El período debe ser positivo'),
+    period: z.coerce.number().int('Debe ser un número entero').min(1, 'Mínimo 1 día').max(365, 'Máximo 365 días'),
   })).min(1, 'Selecciona al menos una vacuna'),
-  dewormingPeriod: z.coerce.number().int().positive('El período debe ser positivo'),
+  dewormingPeriod: z.coerce.number().int('Debe ser un número entero').min(1, 'Mínimo 1 día').max(365, 'Máximo 365 días'),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -98,6 +98,8 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
 
   const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
     defaultValues: {
       name: defaultValues?.name,
       province: defaultValues?.province,
@@ -161,10 +163,10 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
   const addCustomVaccine = () => {
     const trimmed = customVaccine.trim();
     const periodNum = Number.parseInt(customVaccinePeriod, 10);
-    if (trimmed && periodNum > 0 && !selectedVaccines.some(v => v.name === trimmed)) {
+    if (trimmed && periodNum >= 1 && periodNum <= 365 && !selectedVaccines.some(v => v.name === trimmed)) {
       const newVaccines = [...selectedVaccines, { name: trimmed, period: periodNum }];
       setSelectedVaccines(newVaccines);
-      setValue('vaccines', newVaccines);
+      setValue('vaccines', newVaccines, { shouldValidate: true });
       setCustomVaccine('');
       setCustomVaccinePeriod('');
       setShowCustomVaccineModal(false);
@@ -270,9 +272,10 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
         label="Capacidad Total"
         type="number"
         min={1}
+        max={999}
         step={1}
         required
-        placeholder="Ej: 100"
+        placeholder="Entre 1 y 999"
         error={errors.totalCapacity?.message}
         onKeyDown={(e) => {
           if (e.key === '-' || e.key === 'e' || e.key === 'E' || e.key === '+' || e.key === '.') {
@@ -392,9 +395,10 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
         label="Período de Desparasitación en días"
         type="number"
         min={1}
+        max={365}
         step={1}
         required
-        placeholder="30"
+        placeholder="Entre 1 y 365"
         error={errors.dewormingPeriod?.message}
         onKeyDown={(e) => {
           if (e.key === '-' || e.key === 'e' || e.key === 'E' || e.key === '+' || e.key === '.') {
@@ -469,10 +473,12 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
             label="Período de aplicación en días"
             type="number"
             min={1}
+            max={365}
             step={1}
-            placeholder="Ej: 180"
+            placeholder="Entre 1 y 365"
             value={customVaccinePeriod}
             onChange={(e) => setCustomVaccinePeriod(e.target.value)}
+            error={customVaccinePeriod && (Number(customVaccinePeriod) < 1 || Number(customVaccinePeriod) > 365) ? 'Debe estar entre 1 y 365 días.' : undefined}
             onKeyDown={(e) => {
               if (e.key === '-' || e.key === 'e' || e.key === 'E' || e.key === '+' || e.key === '.') {
                 e.preventDefault();
@@ -492,7 +498,7 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
               type="button"
               variant="primary"
               onClick={addCustomVaccine}
-              disabled={!customVaccine.trim() || !customVaccinePeriod || Number(customVaccinePeriod) <= 0}
+              disabled={!customVaccine.trim() || !customVaccinePeriod || Number(customVaccinePeriod) < 1 || Number(customVaccinePeriod) > 365}
             >
               Agregar
             </Button>

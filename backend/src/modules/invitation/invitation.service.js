@@ -99,7 +99,9 @@ class InvitationService {
         ]);
 
         const { clearCache } = require('../../common/middlewares/auth.middleware');
+        const { clearAuthorizationCache } = require('../../common/middlewares/authorization.middleware');
         clearCache(profileId);
+        clearAuthorizationCache(profileId, invitation.galponId);
 
         const notificationPromises = [];
         if (galpon?.profileId) {

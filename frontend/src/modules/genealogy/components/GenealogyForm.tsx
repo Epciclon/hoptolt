@@ -101,6 +101,8 @@ export function GenealogyForm({ onSuccess, onCancel, rabbitId }: Readonly<Geneal
 
   const { handleSubmit, formState: { errors, isSubmitting }, setValue, reset } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
   });
 
   useEffect(() => {

@@ -1,3 +1,16 @@
+const validateRaceName = (name, errors) => {
+    if (!name || name.trim() === '') {
+        errors.push('El nombre de la raza es obligatorio.');
+    } else if (name.trim().length < 2 || name.trim().length > 100) {
+        errors.push('El nombre de la raza debe tener entre 2 y 100 caracteres.');
+    } else {
+        const nameRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/;
+        if (!nameRegex.test(name.trim())) {
+            errors.push('El nombre de la raza solo puede contener letras y espacios.');
+        }
+    }
+};
+
 const validateDescription = (description, errors) => {
     if (!description || description.trim() === '') {
         errors.push('La descripción de la raza es obligatoria.');
@@ -15,15 +28,7 @@ const validateCreateRace = (req, res, next) => {
     const errors = [];
     const { name, description } = req.body;
 
-    if (!name || name.trim() === '') {
-        errors.push('El nombre de la raza es obligatorio.');
-    } else {
-        const nameRegex = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/;
-        if (!nameRegex.test(name.trim())) {
-            errors.push('El nombre de la raza solo puede contener letras y espacios.');
-        }
-    }
-
+    validateRaceName(name, errors);
     validateDescription(description, errors);
 
     if (errors.length > 0) return res.status(400).json({ success: false, errors });
@@ -32,8 +37,11 @@ const validateCreateRace = (req, res, next) => {
 
 const validateEditRace = (req, res, next) => {
     const errors = [];
-    const { description } = req.body;
+    const { name, description } = req.body;
 
+    if (name !== undefined) {
+        validateRaceName(name, errors);
+    }
     validateDescription(description, errors);
 
     if (errors.length > 0) return res.status(400).json({ success: false, errors });

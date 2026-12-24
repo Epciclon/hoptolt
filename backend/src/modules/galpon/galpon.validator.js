@@ -31,10 +31,11 @@ const checkProvinceAndLocation = (province, location, errors) => {
 };
 
 const checkCapacityAndFood = (totalCapacity, foodTypes, errors) => {
+    const cap = Number(totalCapacity);
     if (totalCapacity === undefined || totalCapacity === null || totalCapacity === '') {
         errors.push('La capacidad total es obligatoria.');
-    } else if (!Number.isInteger(Number(totalCapacity)) || Number(totalCapacity) <= 0) {
-        errors.push('La capacidad total debe ser un número entero positivo.');
+    } else if (!Number.isInteger(cap) || cap < 1 || cap > 999) {
+        errors.push('La capacidad total debe ser un número entero entre 1 y 999.');
     }
     if (!Array.isArray(foodTypes) || foodTypes.length === 0) {
         errors.push('Debe seleccionar al menos un tipo de alimento.');
@@ -42,11 +43,12 @@ const checkCapacityAndFood = (totalCapacity, foodTypes, errors) => {
 };
 
 const validateSingleVaccine = (vaccine, errors) => {
+    const period = Number(vaccine.period);
     if (!vaccine.name || vaccine.name.trim() === '') {
         errors.push('Cada vacuna debe tener un nombre.');
     }
-    if (!vaccine.period || !Number.isInteger(Number(vaccine.period)) || Number(vaccine.period) <= 0) {
-        errors.push('Cada vacuna debe tener un período válido (número entero positivo).');
+    if (!vaccine.period || !Number.isInteger(period) || period < 1 || period > 365) {
+        errors.push('Cada vacuna debe tener un período entre 1 y 365 días.');
     }
 };
 
@@ -61,10 +63,11 @@ const checkVaccines = (vaccines, errors) => {
 };
 
 const checkDeworming = (dewormingPeriod, errors) => {
+    const period = Number(dewormingPeriod);
     if (dewormingPeriod === undefined || dewormingPeriod === null || dewormingPeriod === '') {
         errors.push('El período de desparasitación es obligatorio.');
-    } else if (!Number.isInteger(Number(dewormingPeriod)) || Number(dewormingPeriod) <= 0) {
-        errors.push('El período de desparasitación debe ser un número entero positivo.');
+    } else if (!Number.isInteger(period) || period < 1 || period > 365) {
+        errors.push('El período de desparasitación debe ser un número entero entre 1 y 365 días.');
     }
 };
 
@@ -123,8 +126,9 @@ const checkEditProvinceAndLocation = (province, location, errors) => {
 
 const checkEditCapacityAndFood = (totalCapacity, foodTypes, errors) => {
     if (totalCapacity !== undefined && totalCapacity !== null && totalCapacity !== '') {
-        if (!Number.isInteger(Number(totalCapacity)) || Number(totalCapacity) <= 0) {
-            errors.push('La capacidad total debe ser un número entero positivo.');
+        const cap = Number(totalCapacity);
+        if (!Number.isInteger(cap) || cap < 1 || cap > 999) {
+            errors.push('La capacidad total debe ser un número entero entre 1 y 999.');
         }
     }
     if (foodTypes !== undefined && Array.isArray(foodTypes)) {
@@ -149,8 +153,9 @@ const checkEditVaccines = (vaccines, errors) => {
 
 const checkEditDeworming = (dewormingPeriod, errors) => {
     if (dewormingPeriod !== undefined && dewormingPeriod !== null && dewormingPeriod !== '') {
-        if (!Number.isInteger(Number(dewormingPeriod)) || Number(dewormingPeriod) <= 0) {
-            errors.push('El período de desparasitación debe ser un número entero positivo.');
+        const period = Number(dewormingPeriod);
+        if (!Number.isInteger(period) || period < 1 || period > 365) {
+            errors.push('El período de desparasitación debe ser un número entero entre 1 y 365 días.');
         }
     }
 };

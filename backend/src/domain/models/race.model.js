@@ -57,7 +57,8 @@ const Race = sequelize.define('Race', {
             unique: true,
             fields: ['name', 'profileId'],
             name: 'unique_name_profile'
-        }
+        },
+        { fields: ['profileId', 'createdAt'] }
     ]
 });
 

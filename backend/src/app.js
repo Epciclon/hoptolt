@@ -29,18 +29,18 @@ if (!process.env.SUPABASE_URL || !process.env.SUPABASE_ANON_KEY) {
 app.set('trust proxy', 1);
 
 app.use(helmetConfig);
-app.use(inputSanitizer);
 
 app.use(cors({
     origin: process.env.FRONTEND_URL || 'http://localhost:3000',
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
     exposedHeaders: ['X-Total-Count', 'X-Page-Count']
 }));
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(inputSanitizer);
 app.use('/api', apiLimiter);
 
 sequelize.authenticate()

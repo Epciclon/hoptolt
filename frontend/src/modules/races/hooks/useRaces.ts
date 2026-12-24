@@ -17,7 +17,7 @@ export function useRaces(initialParams?: GetRacesParams) {
   } = useQuery({
     queryKey: ['races', 'all'],
     queryFn: () => raceService.getAll({ page: 1, limit: 1000 }),
-    staleTime: 60 * 1000,
+    staleTime: 5 * 60 * 1000,
   });
 
   const filteredRaces = useMemo(() => {

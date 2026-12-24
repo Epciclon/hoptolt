@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 
-import { Input, LoadingMessage, CageGroupGrid, SelectionActionBar } from '@/shared/ui';
+import { Button, LoadingMessage, CageGroupGrid, SelectionActionBar } from '@/shared/ui';
 import { Pagination } from '@/shared/ui/Pagination';
 import { useToast } from '@/shared/contexts/ToastContext';
 import { useVaccination } from '../hooks/useVaccination';
@@ -27,13 +27,24 @@ export function VaccinationCatalog({ onSuccess }: Readonly<VaccinationCatalogPro
   
   const {
     selectedRabbitIds,
+    setSelectedRabbitIds,
     toggleRabbit,
+    selectAllRabbits,
+    isAllRabbitsSelected,
     paginatedGroups,
     currentPage,
     totalPages,
     setCurrentPage,
     clearSelection
   } = useCageSelection(assignedRabbits, searchTerm);
+
+  const toggleCageRabbits = (rabbitIds: number[]) => {
+    setSelectedRabbitIds(prev => {
+      const allSelected = rabbitIds.every(id => prev.includes(id));
+      if (allSelected) return prev.filter(id => !rabbitIds.includes(id));
+      return Array.from(new Set([...prev, ...rabbitIds]));
+    });
+  };
 
   const [selectedVaccines, setSelectedVaccines] = useState<string[]>(() => {
     if (typeof window !== 'undefined') {
@@ -42,10 +53,6 @@ export function VaccinationCatalog({ onSuccess }: Readonly<VaccinationCatalogPro
     }
     return [];
   });
-  const [vaccineSearch, setVaccineSearch] = useState('');
-  const [showVaccineDropdown, setShowVaccineDropdown] = useState(false);
-
-  const vaccineDropdownRef = useRef<HTMLDivElement>(null);
 
   const getRabbitLastVaccination = (rabbitId: number) => {
     const rabbitVaccinations = vaccinations.filter(v => v.rabbitId === rabbitId);
@@ -59,8 +66,6 @@ export function VaccinationCatalog({ onSuccess }: Readonly<VaccinationCatalogPro
       setSelectedVaccines(newSelection);
       localStorage.setItem(VACCINES_STORAGE_KEY, JSON.stringify(newSelection));
     }
-    setVaccineSearch('');
-    setShowVaccineDropdown(false);
   };
 
   const handleVaccineRemove = (vaccine: string) => {
@@ -98,22 +103,6 @@ export function VaccinationCatalog({ onSuccess }: Readonly<VaccinationCatalogPro
     }
   };
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as HTMLElement;
-      if (vaccineDropdownRef.current && !vaccineDropdownRef.current.contains(target)) {
-        setShowVaccineDropdown(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const filteredVaccines = galponVaccines.filter(v =>
-    v.name.toLowerCase().includes(vaccineSearch.toLowerCase()) && !selectedVaccines.includes(v.name)
-  );
-
   if (loading) {
     return <LoadingMessage message="Cargando vacunaciones..." />;
   }
@@ -122,52 +111,28 @@ export function VaccinationCatalog({ onSuccess }: Readonly<VaccinationCatalogPro
     <div className="flex flex-col gap-4">
 
       <div className="bg-card border border-default rounded-xl p-4 relative z-20">
-        <span className="block text-sm font-semibold text-main mb-2">Vacunas</span>
-        <div className="relative" ref={vaccineDropdownRef}>
-          <Input
-            placeholder="Busca o selecciona vacunas..."
-            autoComplete="off"
-            value={vaccineSearch}
-            onChange={(e) => {
-              setVaccineSearch(e.target.value);
-              setShowVaccineDropdown(true);
-            }}
-            onFocus={() => setShowVaccineDropdown(true)}
-          />
-          {showVaccineDropdown && (
-            <div className="absolute z-30 w-full bg-card border border-strong rounded-md mt-1 max-h-36 sm:max-h-48 xl:max-h-60 overflow-y-auto shadow-lg">
-              {filteredVaccines.length === 0 ? (
-                <p className="text-muted text-sm p-3">No hay vacunas disponibles</p>
-              ) : (
-                filteredVaccines.map(vaccine => (
-                  <button
-                    key={vaccine.name}
-                    type="button"
-                    onClick={() => handleVaccineSelect(vaccine.name)}
-                    className="w-full text-left px-3 py-2 text-main hover:bg-theme-surface border-b border-default text-sm last:border-b-0 cursor-pointer block transition-colors"
-                  >
-                    {vaccine.name} - cada {vaccine.period} días
-                  </button>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-        {selectedVaccines.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-2.5">
-            {selectedVaccines.map(vaccine => (
-              <div key={vaccine} className="flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 px-2.5 py-1 rounded-md text-xs font-semibold shadow-sm">
-                <span>{vaccine}</span>
+        <span className="block text-sm font-semibold text-main mb-2.5">Vacunas</span>
+        {galponVaccines.length === 0 ? (
+          <p className="text-muted text-sm">No hay vacunas configuradas en este galpón.</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {galponVaccines.map(vaccine => {
+              const isSelected = selectedVaccines.includes(vaccine.name);
+              return (
                 <button
+                  key={vaccine.name}
                   type="button"
-                  onClick={() => handleVaccineRemove(vaccine)}
-                  className="text-emerald-600 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-200 font-bold ml-0.5"
-                  title={`Quitar ${vaccine}`}
+                  onClick={() => (isSelected ? handleVaccineRemove(vaccine.name) : handleVaccineSelect(vaccine.name))}
+                  className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm'
+                      : 'bg-theme-surface text-main border-default hover:border-emerald-500'
+                  }`}
                 >
-                  ×
+                  {vaccine.name} - cada {vaccine.period} días
                 </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -180,10 +145,24 @@ export function VaccinationCatalog({ onSuccess }: Readonly<VaccinationCatalogPro
         />
       </div>
 
+      {assignedRabbits.length > 0 && (
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant={isAllRabbitsSelected ? 'success' : 'secondary'}
+            size="sm"
+            onClick={selectAllRabbits}
+          >
+            {isAllRabbitsSelected ? 'Deseleccionar todos' : 'Seleccionar todos'}
+          </Button>
+        </div>
+      )}
+
       <CageGroupGrid
         cageGroups={paginatedGroups}
         selectedRabbitIds={selectedRabbitIds}
         onToggleRabbit={toggleRabbit}
+        onToggleCageRabbits={toggleCageRabbits}
         renderExtras={(rabbit) => {
           const lastVaccination = getRabbitLastVaccination(rabbit.id);
           const vaccineTitle = lastVaccination ? lastVaccination.vaccines.join(', ') : 'Nunca';

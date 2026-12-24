@@ -15,8 +15,18 @@ import Image from 'next/image';
 import { useQueryClient } from '@tanstack/react-query';
 
 const schema = z.object({
-  name: z.string().min(2, 'El nombre debe tener al menos 2 caracteres.').max(100),
-  description: z.string().min(3, 'La descripción es obligatoria.').max(255),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'El nombre debe tener al menos 2 caracteres.')
+    .max(100, 'Máximo 100 caracteres.')
+    .regex(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/, 'Solo se permiten letras y espacios.'),
+  description: z
+    .string()
+    .trim()
+    .min(3, 'La descripción es obligatoria.')
+    .max(150, 'Máximo 150 caracteres.')
+    .regex(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/, 'Solo se permiten letras y espacios.'),
   imageUrl: z.string().nullable().optional(),
 });
 
@@ -49,6 +59,8 @@ export function RaceForm({ mode, defaultValues, raceId, onSuccess, onCancel }: R
 
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
     defaultValues: defaultValues
       ? { name: defaultValues.name, description: defaultValues.description, imageUrl: defaultValues.imageUrl }
       : undefined,
@@ -86,7 +98,7 @@ export function RaceForm({ mode, defaultValues, raceId, onSuccess, onCancel }: R
         reset();
         setImageUrl(undefined);
       } else {
-        const updateData: any = { description: values.description };
+        const updateData: any = { name: values.name.trim(), description: values.description.trim() };
         if (imageUrl !== originalImageUrl) {
           updateData.imageUrl = imageUrl || null;
           if (originalImageUrl) {
@@ -101,6 +113,10 @@ export function RaceForm({ mode, defaultValues, raceId, onSuccess, onCancel }: R
         showToast('Raza actualizada exitosamente.', 'success');
       }
       queryClient.invalidateQueries({ queryKey: ['races'] });
+      queryClient.invalidateQueries({ queryKey: ['rabbits'] });
+      queryClient.invalidateQueries({ queryKey: ['assignments'] });
+      queryClient.invalidateQueries({ queryKey: ['assignedRabbits'] });
+      queryClient.invalidateQueries({ queryKey: ['availableRabbits'] });
       onSuccess?.();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Error al guardar la raza.', 'error');
@@ -109,22 +125,17 @@ export function RaceForm({ mode, defaultValues, raceId, onSuccess, onCancel }: R
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
-      {mode === 'edit' ? (
-        <div>
-          <span className="block text-sm font-medium text-muted mb-1">Nombre de la raza</span>
-          <div className="px-3 py-2.5 bg-theme-surface border border-strong rounded-lg text-main font-semibold text-base">
-            {defaultValues?.name}
-          </div>
-        </div>
-      ) : (
-        <Input
-          label="Nombre de la raza"
-          required
-          placeholder="Ej: Nueva Zelanda"
-          error={errors.name?.message}
-          {...register('name')}
-        />
-
+      <Input
+        label="Nombre de la raza"
+        required
+        placeholder="Ej: Nueva Zelanda"
+        error={errors.name?.message}
+        {...register('name')}
+      />
+      {mode === 'edit' && (
+        <p className="text-xs text-muted -mt-3">
+          Al cambiar el nombre se actualizarán automáticamente los conejos y códigos asociados sin cruzarlos con otras razas.
+        </p>
       )}
 
       <Input

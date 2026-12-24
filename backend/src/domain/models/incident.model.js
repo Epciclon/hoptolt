@@ -94,7 +94,11 @@ const Incident = sequelize.define('Incident', {
     }
 }, {
     tableName: 'incidents',
-    timestamps: true
+    timestamps: true,
+    indexes: [
+        { fields: ['galponId', 'status', 'createdAt'] },
+        { fields: ['profileId', 'galponId'] }
+    ]
 });
 
 module.exports = Incident;

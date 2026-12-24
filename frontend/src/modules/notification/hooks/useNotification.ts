@@ -22,7 +22,7 @@ export function useNotifications(options?: GetNotificationsParams) {
     queryFn: () => notificationService.getAll(options),
     enabled: !!user,
     staleTime: 10000,
-    refetchInterval: 30000, // Respaldo cada 30s; Supabase Realtime actualiza al instante en primer plano
+    refetchInterval: 30000,
     refetchIntervalInBackground: false,
   });
 
@@ -55,10 +55,12 @@ export function useNotifications(options?: GetNotificationsParams) {
   useEffect(() => {
     if (!user) return;
 
-    const scheduleGlobalInvalidate = () => {
+    const scheduleScopedInvalidate = (keys: string[]) => {
       if (globalTimerRef.current) clearTimeout(globalTimerRef.current);
       globalTimerRef.current = setTimeout(() => {
-        queryClient.invalidateQueries();
+        keys.forEach((key) => {
+          queryClient.invalidateQueries({ queryKey: [key] });
+        });
       }, 300);
     };
 
@@ -116,7 +118,7 @@ export function useNotifications(options?: GetNotificationsParams) {
           table: 'assign_rabbits',
         },
         () => {
-          scheduleGlobalInvalidate();
+          scheduleScopedInvalidate(['assignments', 'cages', 'notifications']);
         }
       )
       .on(
@@ -127,7 +129,7 @@ export function useNotifications(options?: GetNotificationsParams) {
           table: 'reproductions',
         },
         () => {
-          scheduleGlobalInvalidate();
+          scheduleScopedInvalidate(['reproductions', 'galponStats', 'notifications']);
         }
       )
       .subscribe();

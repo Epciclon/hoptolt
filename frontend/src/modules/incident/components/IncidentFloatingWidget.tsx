@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import {
   ShieldAlert,
   X,
@@ -18,12 +19,25 @@ import { useAuthContext } from '@/modules/auth/contexts/AuthContext';
 import { Button, ConfirmDialog } from '@/shared/ui';
 import Link from 'next/link';
 import { IncidentDetailModal } from './IncidentDetailModal';
-import { IncidentFormModal } from './IncidentFormModal';
 import type { Incident } from '../types/incident.types';
 import { createClient } from '@/utils/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { playIncidentSound } from '@/shared/utils/soundUtils';
 import { formatFriendlyDate, isIncidentFromToday } from '@/shared/utils/dateUtils';
+
+const PROCESS_MODULE_ROUTES: Array<{ prefix: string; value: string; label: string }> = [
+  { prefix: '/dashboard/feeding', value: 'alimentacion', label: 'Alimentación' },
+  { prefix: '/dashboard/cleaning', value: 'limpieza', label: 'Limpieza' },
+  { prefix: '/dashboard/vaccination', value: 'vacunacion', label: 'Vacunación' },
+  { prefix: '/dashboard/deworming', value: 'desparasitacion', label: 'Desparasitación' },
+  { prefix: '/dashboard/reproduction', value: 'reproduccion', label: 'Reproducción' },
+  { prefix: '/dashboard/mortality', value: 'mortalidad', label: 'Mortalidad' }
+];
+
+function resolveProcessModule(pathname: string | null) {
+  if (!pathname) return null;
+  return PROCESS_MODULE_ROUTES.find((item) => pathname === item.prefix || pathname.startsWith(`${item.prefix}/`)) || null;
+}
 
 const getModuleLabel = (mod?: string | null) => {
   if (!mod) return null;
@@ -370,7 +384,7 @@ interface IncidentFloatingPanelProps {
   onClose: () => void;
   onSelectIncident: (incident: Incident) => void;
   onDeleteIncident: (id: number) => void;
-  onOpenAdvancedForm: () => void;
+  currentProcessLabel: string | null;
   quickCategory: string;
   setQuickCategory: (val: string) => void;
   quickTitle: string;
@@ -394,7 +408,7 @@ function IncidentFloatingPanel({
   onClose,
   onSelectIncident,
   onDeleteIncident,
-  onOpenAdvancedForm,
+  currentProcessLabel,
   quickCategory,
   setQuickCategory,
   quickTitle,
@@ -509,6 +523,13 @@ function IncidentFloatingPanel({
       <div className="p-3 overflow-y-auto flex-1 min-h-0 space-y-2.5">
         {!isOwner && activeTab === 'report' ? (
           <form onSubmit={onQuickSubmit} className="space-y-3 p-1">
+            {currentProcessLabel && (
+              <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-primary-500/10 border border-primary-500/20 text-xs">
+                <span className="text-muted">Labor actual:</span>
+                <span className="font-semibold text-primary-700 dark:text-primary-300">{currentProcessLabel}</span>
+              </div>
+            )}
+
             {quickError && (
               <div className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-xs flex items-center gap-2">
                 <AlertTriangle size={14} className="shrink-0" />
@@ -542,11 +563,15 @@ function IncidentFloatingPanel({
               <input
                 id="quick-incident-title"
                 type="text"
+                maxLength={180}
                 value={quickTitle}
                 onChange={(e) => setQuickTitle(e.target.value)}
-                placeholder="Ejemplo: Bebedero con fuga de agua en jaula 4"
+                placeholder="Ej: Bebedero con fuga de agua"
                 className="w-full px-2.5 py-1.5 text-xs bg-theme-surface border border-strong rounded-xl text-main placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
+              {quickTitle.length > 0 && quickTitle.trim().length < 3 && (
+                <p className="text-[11px] text-red-500 mt-1">Ingresa al menos 3 caracteres.</p>
+              )}
             </div>
 
             <div>
@@ -558,25 +583,20 @@ function IncidentFloatingPanel({
                 rows={3}
                 value={quickDescription}
                 onChange={(e) => setQuickDescription(e.target.value)}
-                placeholder="Explica con calma lo sucedido..."
+                placeholder="Explica brevemente lo sucedido..."
                 className="w-full px-2.5 py-1.5 text-xs bg-theme-surface border border-strong rounded-xl text-main placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none"
               />
+              {quickDescription.length > 0 && quickDescription.trim().length < 5 && (
+                <p className="text-[11px] text-red-500 mt-1">Ingresa al menos 5 caracteres.</p>
+              )}
             </div>
 
-            <div className="flex items-center justify-between pt-1">
-              <button
-                type="button"
-                onClick={onOpenAdvancedForm}
-                className="text-xs text-primary-600 hover:underline flex items-center gap-1 font-medium"
-              >
-                Formulario avanzado con jaulas
-              </button>
-
+            <div className="flex items-center justify-end pt-1">
               <Button
                 type="submit"
                 variant="primary"
                 size="sm"
-                disabled={isCreating}
+                disabled={isCreating || quickTitle.trim().length < 3 || quickDescription.trim().length < 5}
                 className="text-xs"
               >
                 {isCreating ? 'Guardando...' : 'Registrar Novedad'}
@@ -693,6 +713,9 @@ function buildIncidentStateMap(incidents: Incident[]) {
 
 export function IncidentFloatingWidget() {
   const { user } = useAuthContext();
+  const pathname = usePathname();
+  const currentProcess = resolveProcessModule(pathname);
+  const isIncidentsPage = Boolean(pathname?.startsWith('/dashboard/incidents'));
   const supabase = useMemo(() => createClient(), []);
 
   const queryParams = useMemo(() => ({ limit: 25 }), []);
@@ -716,7 +739,6 @@ export function IncidentFloatingWidget() {
   const [activeTab, setActiveTab] = useState<IncidentWidgetTab>('pending');
   const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
-  const [formModalOpen, setFormModalOpen] = useState(false);
   const [incidentToDelete, setIncidentToDelete] = useState<number | null>(null);
 
   const [activeIncidentPreview, setActiveIncidentPreview] = useState<Incident | null>(null);
@@ -960,7 +982,11 @@ export function IncidentFloatingWidget() {
     return [...incidents].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() || b.id - a.id);
   }, [incidents]);
 
-  if (!user?.activeGalponId) {
+  if (!user?.activeGalponId || isIncidentsPage) {
+    return null;
+  }
+
+  if (!isOwner && !currentProcess) {
     return null;
   }
 
@@ -974,8 +1000,8 @@ export function IncidentFloatingWidget() {
 
     const validationError =
       (!quickCategory.trim() && 'El tipo de novedad es obligatorio.') ||
-      (!quickTitle.trim() && 'El motivo de la novedad es obligatorio.') ||
-      (!quickDescription.trim() && 'La explicación de la novedad es obligatoria.') ||
+      (quickTitle.trim().length < 3 && 'El motivo debe tener al menos 3 caracteres.') ||
+      (quickDescription.trim().length < 5 && 'La explicación debe tener al menos 5 caracteres.') ||
       null;
 
     if (validationError) {
@@ -987,7 +1013,7 @@ export function IncidentFloatingWidget() {
       await createIncident({
         title: quickTitle.trim(),
         category: quickCategory,
-        module: 'general',
+        module: currentProcess?.value || 'alimentacion',
         description: quickDescription.trim()
       });
       setQuickTitle('');
@@ -1071,7 +1097,7 @@ export function IncidentFloatingWidget() {
             onClose={() => setIsOpen(false)}
             onSelectIncident={handleOpenDetail}
             onDeleteIncident={setIncidentToDelete}
-            onOpenAdvancedForm={() => setFormModalOpen(true)}
+            currentProcessLabel={currentProcess?.label || null}
             quickCategory={quickCategory}
             setQuickCategory={setQuickCategory}
             quickTitle={quickTitle}
@@ -1084,12 +1110,6 @@ export function IncidentFloatingWidget() {
           />
         )}
       </div>
-
-      <IncidentFormModal
-        isOpen={formModalOpen}
-        onClose={() => setFormModalOpen(false)}
-        onSuccess={() => setActiveTab('my-reports')}
-      />
 
       <IncidentDetailModal
         incident={selectedIncident}

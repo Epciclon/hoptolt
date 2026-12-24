@@ -41,6 +41,14 @@ const Assignment = sequelize.define('AssignRabbit', {
         allowNull: false,
         defaultValue: DataTypes.NOW
     }
-}, { tableName: 'assign_rabbits', timestamps: true });
+}, {
+    tableName: 'assign_rabbits',
+    timestamps: true,
+    indexes: [
+        { fields: ['cageId', 'status'] },
+        { fields: ['rabbitId', 'status'] },
+        { fields: ['galponId', 'status'] }
+    ]
+});
 
 module.exports = Assignment;

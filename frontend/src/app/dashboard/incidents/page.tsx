@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import {
-  Plus,
   Search,
   CheckCircle2,
   Clock,
@@ -14,7 +13,6 @@ import {
   X
 } from 'lucide-react';
 import { useIncidents } from '@/modules/incident/hooks/useIncidents';
-import { IncidentFormModal } from '@/modules/incident/components/IncidentFormModal';
 import { IncidentDetailModal } from '@/modules/incident/components/IncidentDetailModal';
 import type { Incident } from '@/modules/incident/types/incident.types';
 import { useAuthContext } from '@/modules/auth/contexts/AuthContext';
@@ -220,7 +218,6 @@ interface IncidentsListBodyProps {
   category: string;
   onOpenDetail: (incident: Incident) => void;
   onDeleteRequest: (id: number) => void;
-  onRegisterClick: () => void;
 }
 
 function IncidentsListBody({
@@ -233,7 +230,6 @@ function IncidentsListBody({
   category,
   onOpenDetail,
   onDeleteRequest,
-  onRegisterClick,
 }: Readonly<IncidentsListBodyProps>) {
   if (loading) {
     return (
@@ -256,18 +252,6 @@ function IncidentsListBody({
             ? 'No hay registros que coincidan con los filtros seleccionados.'
             : 'El galpón se encuentra al día sin avisos o contratiempos reportados.'}
         </p>
-        {userRole !== 'owner' && (
-          <div className="mt-5">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onRegisterClick}
-            >
-              + Registrar Novedad
-            </Button>
-          </div>
-        )}
       </div>
     );
   }
@@ -415,7 +399,6 @@ export default function IncidentsPage() {
   const [moduleFilter, setModuleFilter] = useState<string>('all');
   const [search, setSearch] = useState<string>('');
 
-  const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [incidentToDelete, setIncidentToDelete] = useState<number | null>(null);
@@ -521,7 +504,7 @@ export default function IncidentsPage() {
         </div>
         <h2 className="text-lg font-bold text-main">Galpón no seleccionado</h2>
         <p className="text-sm text-muted mt-2">
-          Debes seleccionar un galpón activo en la barra superior para acceder al registro y control de novedades.
+          Debes seleccionar un galpón activo en el módulo de Galpones para acceder al control de novedades.
         </p>
       </div>
     );
@@ -539,21 +522,9 @@ export default function IncidentsPage() {
             <p className="text-muted mt-1 text-sm">
               {userRole === 'owner'
                 ? 'Supervisa, atiende y responde a las novedades e incidencias reportadas por el personal'
-                : 'Consulta el estado de tus novedades reportadas y registra avisos del galpón'}
+                : 'Consulta el estado y las respuestas a las novedades que reportaste desde cada proceso'}
             </p>
           </div>
-
-          {userRole !== 'owner' && (
-            <Button
-              type="button"
-              variant="primary"
-              onClick={() => setIsFormOpen(true)}
-              className="flex items-center gap-2 shadow-sm"
-            >
-              <Plus size={18} />
-              <span>Registrar Novedad</span>
-            </Button>
-          )}
         </div>
 
         <IncidentsMetricsBar userRole={userRole} counts={counts} />
@@ -592,7 +563,6 @@ export default function IncidentsPage() {
             category={category}
             onOpenDetail={handleOpenDetail}
             onDeleteRequest={setIncidentToDelete}
-            onRegisterClick={() => setIsFormOpen(true)}
           />
         </div>
 
@@ -606,12 +576,6 @@ export default function IncidentsPage() {
           </div>
         )}
       </Card>
-
-      <IncidentFormModal
-        isOpen={isFormOpen}
-        onClose={() => setIsFormOpen(false)}
-        onSuccess={() => refetch()}
-      />
 
       <IncidentDetailModal
         incident={selectedIncident}

@@ -13,6 +13,7 @@ export interface CreateRaceDto {
 }
 
 export interface UpdateRaceDto {
+  name?: string;
   description: string;
   imageUrl?: string;
 }

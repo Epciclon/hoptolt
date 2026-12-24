@@ -624,7 +624,12 @@ class ReproductionService {
         if (rep.status !== 'gestacion' && rep.status !== 'lactancia') throw new AppError('Estado inválido para registrar parto.', 400);
 
         const { bornKits, actualBirthDate } = data;
-        if (bornKits !== undefined && bornKits !== null && bornKits < 0) throw new AppError('Cantidad de gazapos inválida.', 400);
+        if (bornKits !== undefined && bornKits !== null) {
+            const parsedKits = Number(bornKits);
+            if (!Number.isInteger(parsedKits) || parsedKits < 0 || parsedKits > 25) {
+                throw new AppError('La cantidad de gazapos debe ser un número entero entre 0 y 25.', 400);
+            }
+        }
 
         const wasInLactancia = rep.status === 'lactancia';
         const beforeState = {
