@@ -14,7 +14,7 @@ import { useQueryClient } from '@tanstack/react-query';
 const schema = z.object({
   quantity: z.coerce.number({
     invalid_type_error: 'La cantidad es obligatoria'
-  }).int('La cantidad debe ser un entero').min(1, 'La cantidad debe ser mayor o igual a 1').max(200, 'Máximo 200 jaulas por lote'),
+  }).int('La cantidad debe ser un entero').min(1, 'La cantidad debe ser mayor o igual a 1').max(900, 'Máximo 900 jaulas por lote'),
   type: z.enum(['engorde', 'reproducción'], {
     errorMap: () => ({ message: 'El tipo de jaula debe ser engorde o reproducción' })
   }),
@@ -109,10 +109,10 @@ export function CageForm({ defaultValues, cageId, mode, onSuccess, onCancel }: R
           label="Cantidad de Jaulas a crear"
           type="number"
           min={1}
-          max={200}
+          max={900}
           step={1}
           required
-          placeholder="Entre 1 y 200"
+          placeholder="Entre 1 y 900"
           error={errors.quantity?.message}
           onKeyDown={(e) => {
             if (e.key === '-' || e.key === 'e' || e.key === 'E' || e.key === '+' || e.key === '.') {

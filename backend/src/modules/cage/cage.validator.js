@@ -4,8 +4,8 @@ const validateCreateCage = (req, res, next) => {
 
     if (quantity === undefined || quantity === null || quantity === '') {
         errors.push('La cantidad de jaulas es obligatoria.');
-    } else if (!Number.isInteger(Number(quantity)) || Number(quantity) < 1 || Number(quantity) > 200) {
-        errors.push('La cantidad debe ser un entero entre 1 y 200.');
+    } else if (!Number.isInteger(Number(quantity)) || Number(quantity) < 1 || Number(quantity) > 900) {
+        errors.push('La cantidad debe ser un entero entre 1 y 900.');
     }
 
     if (!type || !['engorde', 'reproducción'].includes(type)) {
