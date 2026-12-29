@@ -1,6 +1,5 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const PACKAGE_FILES = [
@@ -8,7 +7,6 @@ const PACKAGE_FILES = [
   path.join(ROOT_DIR, 'backend', 'package.json'),
 ];
 const SEMVER_REGEX = /^(\d+)\.(\d+)\.(\d+)$/;
-const ZERO_SHA_REGEX = /^0+$/;
 
 function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'));
@@ -38,20 +36,15 @@ function parseSemver(version) {
   };
 }
 
-function readGitCommitMessages() {
-  const beforeSha = (process.env.BEFORE_SHA || '').trim();
-  const useRange = beforeSha && !ZERO_SHA_REGEX.test(beforeSha);
-  const args = useRange
-    ? ['log', '--format=%B%n---COMMIT_SEP---', `${beforeSha}..HEAD`]
-    : ['log', '-n', '1', '--format=%B%n---COMMIT_SEP---'];
-  try {
-    return execFileSync('git', args, { cwd: ROOT_DIR, encoding: 'utf8' });
-  } catch {
-    return execFileSync('git', ['log', '-n', '1', '--format=%B%n---COMMIT_SEP---'], {
-      cwd: ROOT_DIR,
-      encoding: 'utf8',
-    });
+function readCommitMessages(commitsFileArg) {
+  if (commitsFileArg) {
+    const filePath = commitsFileArg.slice('--commits-file='.length).trim();
+    if (filePath && fs.existsSync(filePath)) {
+      return fs.readFileSync(filePath, 'utf8');
+    }
+    return '';
   }
+  return process.env.COMMIT_MESSAGES || '';
 }
 
 function detectBumpFromCommits(logText) {
@@ -87,13 +80,14 @@ function computeNextVersion(currentVersion, target) {
 function main() {
   const args = process.argv.slice(2);
   const isDryRun = args.includes('--dry-run');
-  const useGit = args.includes('--from-git');
+  const commitsFileArg = args.find((arg) => arg.startsWith('--commits-file='));
+  const useEnvCommits = args.includes('--from-env') || Boolean(commitsFileArg);
   const explicitArg = args.find((arg) => !arg.startsWith('--'));
 
   const frontendPkg = readJson(PACKAGE_FILES[0]);
   const currentVersion = frontendPkg.version;
-  const target = useGit
-    ? detectBumpFromCommits(readGitCommitMessages())
+  const target = useEnvCommits
+    ? detectBumpFromCommits(readCommitMessages(commitsFileArg))
     : explicitArg || 'patch';
 
   const nextVersion = computeNextVersion(currentVersion, target);

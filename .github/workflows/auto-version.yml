@@ -30,7 +30,13 @@ jobs:
         env:
           BEFORE_SHA: ${{ github.event.before }}
         run: |
-          NEW_VERSION=$(node scripts/bump-version.js --from-git)
+          COMMITS_FILE="${RUNNER_TEMP}/commit-messages.txt"
+          if [ -n "${BEFORE_SHA}" ] && ! echo "${BEFORE_SHA}" | grep -qE '^0+$'; then
+            git log --format='%B%n---COMMIT_SEP---' "${BEFORE_SHA}..HEAD" > "${COMMITS_FILE}" || git log -n 1 --format='%B%n---COMMIT_SEP---' > "${COMMITS_FILE}"
+          else
+            git log -n 1 --format='%B%n---COMMIT_SEP---' > "${COMMITS_FILE}"
+          fi
+          NEW_VERSION=$(node scripts/bump-version.js --commits-file="${COMMITS_FILE}")
           echo "new_version=${NEW_VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Publicar nueva versión
