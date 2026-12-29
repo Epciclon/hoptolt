@@ -85,6 +85,23 @@ const registerLimiter = rateLimit({
     legacyHeaders: false
 });
 
+const resendVerificationLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 3,
+    skip: (req) => req.method === 'OPTIONS',
+    keyGenerator: (req) => {
+        const identifier = (req.body?.email || req.body?.identifier || '').toString().toLowerCase().trim();
+        const ip = getClientIp(req);
+        return identifier ? `resend_${identifier}_${ip}` : `resend_ip_${ip}`;
+    },
+    message: {
+        success: false,
+        message: 'Has superado el límite de reenvíos de verificación. Intenta nuevamente en 15 minutos.'
+    },
+    standardHeaders: true,
+    legacyHeaders: false
+});
+
 const helmetConfig = helmet({
     contentSecurityPolicy: {
         directives: {
@@ -129,4 +146,4 @@ const inputSanitizer = (req, res, next) => {
     next();
 };
 
-module.exports = { apiLimiter, authLimiter, registerLimiter, helmetConfig, inputSanitizer };
+module.exports = { apiLimiter, authLimiter, registerLimiter, resendVerificationLimiter, helmetConfig, inputSanitizer };

@@ -19,12 +19,23 @@ import Image from 'next/image';
 import { calculateEstimatedWeight, calculateAgeMonths } from '@/modules/growth/utils/growthEstimations';
 import { invalidateQueryKeys, RABBIT_CATALOG_QUERY_KEYS } from '@/shared/utils/queryInvalidation';
 
+function getLocalTodayIso(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 const schema = z.object({
   race: z.string().min(1, 'Selecciona una raza.'),
   code: z.string().optional(),
-  name: z.string().min(1, 'El nombre es obligatorio.').max(50, 'Máximo 50 caracteres.'),
+  name: z.string().trim().min(1, 'El nombre es obligatorio.').max(50, 'Máximo 50 caracteres.'),
   sex: z.enum(['macho', 'hembra'], { required_error: 'Selecciona el género.' }),
-  birthDate: z.string().min(1, 'La fecha de nacimiento es obligatoria.'),
+  birthDate: z
+    .string()
+    .min(1, 'La fecha de nacimiento es obligatoria.')
+    .refine((val) => val <= getLocalTodayIso(), 'La fecha de nacimiento no puede ser futura.'),
   weight: z.coerce.number().min(0.01, 'Mínimo 0.01 kg.').max(5.5, 'Máximo 5.5 kg.'),
   purpose: z.enum(['Reproducción', 'Engorde'], { required_error: 'Selecciona el propósito.' }),
 });
@@ -161,7 +172,7 @@ export function RabbitForm({
       if (mode === 'create') {
         const payload = {
           race: values.race,
-          name: values.name,
+          name: values.name.trim(),
           sex: values.sex,
           birthDate: values.birthDate,
           weight: Number.parseFloat(String(values.weight)),
@@ -227,7 +238,7 @@ export function RabbitForm({
         }
       } else {
         const updateData: any = {
-          name: values.name,
+          name: values.name.trim(),
           sex: values.sex,
           birthDate: values.birthDate,
           weight: values.weight,
@@ -331,6 +342,7 @@ export function RabbitForm({
           <Input
             label="Nombre del conejo"
             required
+            autoComplete="off"
             placeholder="Ej: Pipo, Luna"
             error={errors.name?.message}
             {...register('name')}
@@ -355,6 +367,7 @@ export function RabbitForm({
           label="Fecha de nacimiento"
           type="date"
           required
+          max={getLocalTodayIso()}
           error={errors.birthDate?.message}
           {...register('birthDate')}
         />

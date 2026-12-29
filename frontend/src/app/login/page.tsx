@@ -11,11 +11,12 @@ import { useAuthContext } from '@/modules/auth/contexts/AuthContext';
 import { AuthLayout } from '@/modules/auth/components/AuthLayout';
 import { useToast } from '@/shared/contexts/ToastContext';
 import { translateAuthError } from '@/modules/auth/utils/auth-errors';
-import { AlertCircle } from 'lucide-react';
+import { savePendingVerification } from '@/modules/auth/utils/pending-verification';
+import { Mail } from 'lucide-react';
 import { APP_VERSION, APP_COPYRIGHT } from '@/lib/constants';
 
 const schema = z.object({
-  identifier: z.string().min(1, 'El usuario o correo es obligatorio.'),
+  identifier: z.string().trim().min(1, 'El usuario o correo es obligatorio.'),
   password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres.'),
 });
 
@@ -27,7 +28,8 @@ export default function LoginPage() {
   const { showToast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
-  const [loginError, setLoginError] = useState<string | null>(null);
+  const [unconfirmedIdentifier, setUnconfirmedIdentifier] = useState<string | null>(null);
+  const [isOpeningVerify, setIsOpeningVerify] = useState(false);
 
   useEffect(() => {
     if (!loading && user && !isLoggingIn) {
@@ -45,7 +47,7 @@ export default function LoginPage() {
 
   const onSubmit = async (values: FormValues) => {
     if (isBusy) return;
-    setLoginError(null);
+    setUnconfirmedIdentifier(null);
     try {
       setIsLoggingIn(true);
       await authService.login(values);
@@ -53,7 +55,6 @@ export default function LoginPage() {
       if (!me) {
         setIsLoggingIn(false);
         const msg = 'Se validó tu sesión pero no se pudo cargar tu perfil. Intenta nuevamente en unos segundos.';
-        setLoginError(msg);
         showToast(msg, 'error');
         return;
       }
@@ -68,8 +69,23 @@ export default function LoginPage() {
     } catch (err) {
       setIsLoggingIn(false);
       const msg = translateAuthError(err);
-      setLoginError(msg);
+      if (msg.toLowerCase().includes('no ha sido confirmada')) {
+        setUnconfirmedIdentifier(values.identifier.trim());
+      }
       showToast(msg, 'error');
+    }
+  };
+
+  const handleGoToVerifyEmail = async () => {
+    if (!unconfirmedIdentifier || isOpeningVerify) return;
+    setIsOpeningVerify(true);
+    try {
+      const email = await authService.resolveEmail(unconfirmedIdentifier);
+      savePendingVerification(email);
+      router.push('/verify-email');
+    } catch (err) {
+      showToast(translateAuthError(err), 'error');
+      setIsOpeningVerify(false);
     }
   };
 
@@ -163,10 +179,17 @@ export default function LoginPage() {
           )}
         </div>
 
-        {loginError && (
-          <div role="alert" className="flex items-start gap-2.5 p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300 text-sm">
-            <AlertCircle size={18} className="shrink-0 mt-0.5" />
-            <span>{loginError}</span>
+        {unconfirmedIdentifier && (
+          <div className="flex items-center gap-2.5 p-3 rounded-xl bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800/60 text-teal-800 dark:text-teal-300 text-xs sm:text-sm">
+            <Mail size={16} className="shrink-0" />
+            <button
+              type="button"
+              disabled={isOpeningVerify}
+              onClick={handleGoToVerifyEmail}
+              className="text-left font-semibold hover:underline disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {isOpeningVerify ? 'Abriendo verificación...' : '¿No recibiste el correo de verificación? Reenviar verificación'}
+            </button>
           </div>
         )}
 

@@ -6,6 +6,45 @@ const authRepository = require('./auth.repository');
 const AppError = require('../../errors/AppError');
 
 class AuthService {
+    async _assertUsernameAvailable(usernameClean, currentProfileId) {
+        const existing = await authRepository.findByUsername(usernameClean);
+        if (existing && existing.id !== currentProfileId) {
+            throw new AppError('El nombre de usuario ya está en uso.', 400);
+        }
+        if (usernameClean.includes('@')) {
+            const existingEmail = await authRepository.findByEmail(usernameClean);
+            if (existingEmail && existingEmail.id !== currentProfileId) {
+                throw new AppError('El nombre de usuario ya está en uso.', 400);
+            }
+        }
+    }
+
+    async _findProfileByIdentifier(cleanIdentifier) {
+        if (cleanIdentifier.includes('@')) {
+            const byEmail = await authRepository.findByEmail(cleanIdentifier);
+            if (byEmail) return byEmail;
+        }
+        return authRepository.findByUsername(cleanIdentifier);
+    }
+
+    async checkAvailability(email, username) {
+        const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+        const cleanUsername = typeof username === 'string' ? username.trim().toLowerCase() : '';
+
+        if (cleanEmail) {
+            const existingEmail = await authRepository.findByEmail(cleanEmail);
+            if (existingEmail) {
+                throw new AppError('Ya existe una cuenta registrada con este correo electrónico.', 400);
+            }
+        }
+
+        if (cleanUsername) {
+            await this._assertUsernameAvailable(cleanUsername, null);
+        }
+
+        return { available: true };
+    }
+
     async syncProfile(data) {
         const { id, email, fullName, username } = data;
 
@@ -13,18 +52,16 @@ class AuthService {
             throw new AppError('Se requiere id y email para sincronizar el perfil.', 400);
         }
 
+        const normalizedUsername = username ? username.trim().toLowerCase() : email.split('@')[0];
         if (username) {
-            const existing = await authRepository.findByUsername(username.toLowerCase());
-            if (existing && existing.id !== id) {
-                throw new AppError('El nombre de usuario ya está en uso.', 400);
-            }
+            await this._assertUsernameAvailable(normalizedUsername, id);
         }
 
         const profile = await authRepository.upsert({
             id,
             email: email.toLowerCase(),
             fullName: (fullName || '').trim(),
-            username: username ? username.toLowerCase() : email.split('@')[0]
+            username: normalizedUsername
         });
 
         clearCache(id);
@@ -45,14 +82,72 @@ class AuthService {
     }
 
     async resolveEmail(identifier) {
-        if (identifier.includes('@')) {
-            const profile = await authRepository.findByEmail(identifier.toLowerCase());
-            if (!profile) throw new AppError('Usuario no encontrado.', 404);
-            return profile.email;
-        }
-        const profile = await authRepository.findByUsername(identifier.toLowerCase());
+        const cleanIdentifier = typeof identifier === 'string' ? identifier.trim().toLowerCase() : '';
+        const profile = await this._findProfileByIdentifier(cleanIdentifier);
         if (!profile) throw new AppError('Usuario no encontrado.', 404);
         return profile.email;
+    }
+
+    _resolveVerificationRedirectUrl() {
+        const rawUrl = (process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '');
+        if (!rawUrl) return undefined;
+        const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+        return `${normalizedUrl}/login`;
+    }
+
+    _mapResendVerificationError(error) {
+        const message = (error?.message || '').toLowerCase();
+        const secondsMatch = /after (\d+) seconds?/i.exec(message);
+        if (secondsMatch) {
+            return new AppError(`Por motivos de seguridad, debes esperar ${secondsMatch[1]} segundos antes de reenviar el correo.`, 429);
+        }
+        if (
+            message.includes('rate limit') ||
+            message.includes('too many requests') ||
+            message.includes('over_email_send_rate_limit')
+        ) {
+            return new AppError('Has superado el límite de reenvíos. Espera unos minutos e intenta nuevamente.', 429);
+        }
+        if (
+            message.includes('fetch failed') ||
+            message.includes('network') ||
+            message.includes('timeout') ||
+            message.includes('econnrefused') ||
+            message.includes('enotfound')
+        ) {
+            return new AppError('El servicio de autenticación no responde en este momento. Intenta nuevamente en unos segundos.', 503);
+        }
+        return new AppError('No se pudo reenviar el correo de verificación. Intenta nuevamente.', 400);
+    }
+
+    async resendVerification(identifier) {
+        const cleanIdentifier = typeof identifier === 'string' ? identifier.trim().toLowerCase() : '';
+        if (!cleanIdentifier) {
+            throw new AppError('El correo electrónico o usuario es obligatorio.', 400);
+        }
+        if (!supabase) {
+            throw new AppError('Configuración de Supabase no encontrada en el servidor.', 500);
+        }
+
+        const profile = await this._findProfileByIdentifier(cleanIdentifier);
+
+        if (!profile) {
+            throw new AppError('No se encontró una cuenta registrada con ese correo o usuario.', 404);
+        }
+
+        const emailRedirectTo = this._resolveVerificationRedirectUrl();
+        const resendPayload = {
+            type: 'signup',
+            email: profile.email,
+            ...(emailRedirectTo ? { options: { emailRedirectTo } } : {})
+        };
+
+        const { error } = await supabase.auth.resend(resendPayload);
+        if (error) {
+            throw this._mapResendVerificationError(error);
+        }
+
+        return { email: profile.email };
     }
 
     _withAttemptInfo(message, rateLimitInfo) {
@@ -104,6 +199,20 @@ class AuthService {
         }
     }
 
+    _shouldRetryWithUsernameAlias(error) {
+        const message = (error?.message || '').toLowerCase();
+        return !(
+            message.includes('email not confirmed') ||
+            message.includes('rate limit') ||
+            message.includes('too many requests') ||
+            message.includes('fetch failed') ||
+            message.includes('network') ||
+            message.includes('timeout') ||
+            message.includes('econnrefused') ||
+            message.includes('enotfound')
+        );
+    }
+
     async login(identifier, password, rateLimitInfo = null) {
         const cleanIdentifier = typeof identifier === 'string' ? identifier.trim() : '';
         if (!cleanIdentifier || !password) {
@@ -114,7 +223,8 @@ class AuthService {
             throw new AppError('Configuración de Supabase no encontrada en el servidor.', 500);
         }
 
-        let email = cleanIdentifier.toLowerCase();
+        const normalizedIdentifier = cleanIdentifier.toLowerCase();
+        let email = normalizedIdentifier;
         if (!email.includes('@')) {
             const profile = await authRepository.findByUsername(email);
             if (!profile) {
@@ -123,10 +233,20 @@ class AuthService {
             email = profile.email;
         }
 
-        const { data, error } = await supabase.auth.signInWithPassword({
+        let { data, error } = await supabase.auth.signInWithPassword({
             email,
             password
         });
+
+        if (error && normalizedIdentifier.includes('@') && this._shouldRetryWithUsernameAlias(error)) {
+            const profileByUsername = await authRepository.findByUsername(normalizedIdentifier);
+            if (profileByUsername && profileByUsername.email !== email) {
+                email = profileByUsername.email;
+                const retryResult = await supabase.auth.signInWithPassword({ email, password });
+                data = retryResult.data;
+                error = retryResult.error;
+            }
+        }
 
         if (error) {
             throw this._mapLoginAuthError(error, rateLimitInfo);
@@ -154,14 +274,8 @@ class AuthService {
 
         const usernameClean = username.trim().toLowerCase();
 
-        const [existing, profile] = await Promise.all([
-            authRepository.findByUsername(usernameClean),
-            Profile.findByPk(profileId)
-        ]);
-
-        if (existing && existing.id !== profileId) {
-            throw new AppError('El nombre de usuario ya está en uso.', 400);
-        }
+        await this._assertUsernameAvailable(usernameClean, profileId);
+        const profile = await Profile.findByPk(profileId);
 
         if (!profile) throw new AppError('Usuario no encontrado.', 404);
 

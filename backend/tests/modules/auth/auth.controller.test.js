@@ -21,6 +21,19 @@ describe('AuthController', () => {
     next = jest.fn();
   });
 
+  describe('checkAvailability', () => {
+    it('should return 200 when email and username are available', async () => {
+      req = { body: { email: 'free@test.com', username: 'freeuser' } };
+      authService.checkAvailability.mockResolvedValue({ available: true });
+
+      await authController.checkAvailability(req, res, next);
+
+      expect(authService.checkAvailability).toHaveBeenCalledWith('free@test.com', 'freeuser');
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith({ success: true, available: true });
+    });
+  });
+
   describe('syncProfile', () => {
     it('should call syncProfile and return 201', async () => {
       req = { body: { id: '1', email: 'test@test.com' } };
@@ -112,6 +125,27 @@ describe('AuthController', () => {
       req = { query: {} };
 
       await authController.resolveEmail(req, res, next);
+
+      expect(next).toHaveBeenCalledWith(expect.any(Error));
+    });
+  });
+
+  describe('resendVerification', () => {
+    it('should call authService.resendVerification and return 200', async () => {
+      req = { body: { email: 'user@test.com' } };
+      authService.resendVerification.mockResolvedValue({ email: 'user@test.com' });
+
+      await authController.resendVerification(req, res, next);
+
+      expect(authService.resendVerification).toHaveBeenCalledWith('user@test.com');
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true, email: 'user@test.com' }));
+    });
+
+    it('should throw error when email and identifier are missing', async () => {
+      req = { body: {} };
+
+      await authController.resendVerification(req, res, next);
 
       expect(next).toHaveBeenCalledWith(expect.any(Error));
     });

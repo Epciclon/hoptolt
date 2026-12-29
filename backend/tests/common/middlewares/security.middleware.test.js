@@ -1,5 +1,5 @@
 const EventEmitter = require('events');
-const { apiLimiter, authLimiter, registerLimiter, helmetConfig, inputSanitizer } = require('../../../src/common/middlewares/security.middleware');
+const { apiLimiter, authLimiter, registerLimiter, resendVerificationLimiter, helmetConfig, inputSanitizer } = require('../../../src/common/middlewares/security.middleware');
 
 describe('security middlewares', () => {
   describe('rate limiters', () => {
@@ -34,10 +34,11 @@ describe('security middlewares', () => {
       });
     });
 
-    it('exposes apiLimiter, authLimiter, and registerLimiter as middleware functions', () => {
+    it('exposes apiLimiter, authLimiter, registerLimiter, and resendVerificationLimiter as middleware functions', () => {
       expect(typeof apiLimiter).toBe('function');
       expect(typeof authLimiter).toBe('function');
       expect(typeof registerLimiter).toBe('function');
+      expect(typeof resendVerificationLimiter).toBe('function');
     });
 
     it('handles OPTIONS preflight, Bearer JWT, malformed JWT, and IP fallback without crashing', async () => {

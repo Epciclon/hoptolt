@@ -1,15 +1,13 @@
 const validateUsername = (username, errors) => {
-    if (!username || username.trim() === '') {
+    const trimmed = typeof username === 'string' ? username.trim() : '';
+    if (!trimmed) {
         errors.push('El nombre de usuario es obligatorio.');
-    } else {
-        const usernameRegex = /^\w+$/;
-        if (!usernameRegex.test(username.trim())) {
-            errors.push('El nombre de usuario solo puede contener letras, números y guión bajo (_).');
-        } else if (username.trim().length < 4) {
-            errors.push('El nombre de usuario debe tener al menos 4 caracteres.');
-        } else if (username.trim().length > 50) {
-            errors.push('El nombre de usuario no puede superar 50 caracteres.');
-        }
+    } else if (/\s/.test(trimmed)) {
+        errors.push('El nombre de usuario no puede contener espacios.');
+    } else if (trimmed.length < 4) {
+        errors.push('El nombre de usuario debe tener al menos 4 caracteres.');
+    } else if (trimmed.length > 50) {
+        errors.push('El nombre de usuario no puede superar 50 caracteres.');
     }
 };
 
@@ -78,4 +76,36 @@ const validateLogin = (req, res, next) => {
     next();
 };
 
-module.exports = { validateRegister, validateLogin };
+const validateResendVerification = (req, res, next) => {
+    const rawTarget = req.body?.email ?? req.body?.identifier;
+    const target = typeof rawTarget === 'string' ? rawTarget.trim() : '';
+
+    if (!target) {
+        return res.status(400).json({ success: false, message: 'El correo electrónico o usuario es obligatorio.' });
+    }
+
+    if (target.includes('@')) {
+        const errors = [];
+        validateEmail(target, errors);
+        if (errors.length > 0) {
+            return res.status(400).json({ success: false, message: errors[0] });
+        }
+    }
+
+    next();
+};
+
+const validateUpdateProfile = (req, res, next) => {
+    const errors = [];
+    const { fullName, username } = req.body || {};
+
+    validateFullName(fullName, errors);
+    validateUsername(username, errors);
+
+    if (errors.length > 0) {
+        return res.status(400).json({ success: false, message: errors[0], errors });
+    }
+    next();
+};
+
+module.exports = { validateRegister, validateLogin, validateResendVerification, validateUpdateProfile };

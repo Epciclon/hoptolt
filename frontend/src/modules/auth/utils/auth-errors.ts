@@ -61,6 +61,10 @@ const ERROR_PATTERNS: ErrorPattern[] = [
     message: 'Ya existe una cuenta registrada con este correo electrónico.',
   },
   {
+    regex: /database error saving new user/i,
+    message: 'No se pudo completar el registro. Verifica que el correo y el nombre de usuario no estén ya registrados e intenta nuevamente.',
+  },
+  {
     regex: /user not found/i,
     message: 'No se encontró ninguna cuenta asociada a este correo o usuario.',
   },

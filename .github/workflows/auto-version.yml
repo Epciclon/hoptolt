@@ -1,0 +1,60 @@
+name: Versionado Automático
+
+on:
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump-version:
+    name: Actualizar Versión SemVer
+    if: "!startsWith(github.event.head_commit.message, 'chore(release):')"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Calcular y actualizar versión
+        id: version
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          COMMITS_FILE="${RUNNER_TEMP}/commit-messages.txt"
+          if [ -n "${BEFORE_SHA}" ] && ! echo "${BEFORE_SHA}" | grep -qE '^0+$'; then
+            git log --format='%B%n---COMMIT_SEP---' "${BEFORE_SHA}..HEAD" > "${COMMITS_FILE}" || git log -n 1 --format='%B%n---COMMIT_SEP---' > "${COMMITS_FILE}"
+          else
+            git log -n 1 --format='%B%n---COMMIT_SEP---' > "${COMMITS_FILE}"
+          fi
+          NEW_VERSION=$(node scripts/bump-version.js --commits-file="${COMMITS_FILE}")
+          echo "new_version=${NEW_VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar nueva versión
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEW_VERSION: ${{ steps.version.outputs.new_version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/package.json backend/package.json
+          git diff --cached --quiet && exit 0
+          git commit -m "chore(release): v${NEW_VERSION}"
+          if git push origin HEAD:main; then
+            git tag "v${NEW_VERSION}" || true
+            git push origin "v${NEW_VERSION}" || true
+          else
+            BRANCH_NAME="chore/release-v${NEW_VERSION}"
+            git checkout -B "${BRANCH_NAME}"
+            git push -u origin "${BRANCH_NAME}" --force
+            gh pr create --base main --head "${BRANCH_NAME}" --title "chore(release): v${NEW_VERSION}" --body "Actualización automática de versión a v${NEW_VERSION}." || true
+          fi

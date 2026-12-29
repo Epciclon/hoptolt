@@ -243,12 +243,23 @@ export default function ResetPasswordPage() {
   const {
     register,
     handleSubmit,
+    watch,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     mode: 'onChange',
     reValidateMode: 'onChange',
   });
+
+  const passwordValue = watch('password');
+  const confirmPasswordValue = watch('confirmPassword');
+
+  useEffect(() => {
+    if (confirmPasswordValue) {
+      void trigger('confirmPassword');
+    }
+  }, [passwordValue, confirmPasswordValue, trigger]);
 
   const isBusy = isSubmitting || isExiting;
 

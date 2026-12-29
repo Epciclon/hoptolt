@@ -99,7 +99,7 @@ test.describe('Register Page', () => {
     await expect(page.locator('text=Las contraseñas no coinciden')).toBeVisible();
   });
 
-  test('validates username only allows word characters', async ({ page }) => {
+  test('validates username does not allow spaces', async ({ page }) => {
     await page.locator('#fullName').fill('Test User');
     await page.locator('#username').fill('user name!');
     await page.locator('#email').fill('test@example.com');
@@ -107,7 +107,7 @@ test.describe('Register Page', () => {
     await page.locator('#confirmPassword').fill('Test123!@#');
     await page.locator('input[type="checkbox"]').check();
     await page.locator('#btn-register').click();
-    await expect(page.locator('text=Solo letras, números y guión bajo')).toBeVisible();
+    await expect(page.locator('text=No puede contener espacios')).toBeVisible();
   });
 
   test('navigates to login page', async ({ page }) => {

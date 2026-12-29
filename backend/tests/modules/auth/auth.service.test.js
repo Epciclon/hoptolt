@@ -5,6 +5,7 @@ jest.mock('../../../src/common/middlewares/auth.middleware', () => ({
   supabase: {
     auth: {
       signInWithPassword: jest.fn().mockResolvedValue({ error: null }),
+      resend: jest.fn().mockResolvedValue({ error: null }),
     },
   },
   clearCache: jest.fn(),
@@ -18,6 +19,28 @@ const { Profile, Galpon, Cage, Rabbit, Incident, FarmMember, Notification, Audit
 describe('AuthService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  describe('checkAvailability', () => {
+    it('returns available true when email and username are free', async () => {
+      authRepository.findByEmail.mockResolvedValue(null);
+      authRepository.findByUsername.mockResolvedValue(null);
+
+      await expect(authService.checkAvailability(' Free@Example.com ', ' NewUser ')).resolves.toEqual({ available: true });
+      expect(authRepository.findByEmail).toHaveBeenCalledWith('free@example.com');
+      expect(authRepository.findByUsername).toHaveBeenCalledWith('newuser');
+    });
+
+    it('throws 400 when email is already registered', async () => {
+      authRepository.findByEmail.mockResolvedValue({ id: '1', email: 'taken@example.com' });
+      await expect(authService.checkAvailability('taken@example.com', 'newuser')).rejects.toMatchObject({ statusCode: 400 });
+    });
+
+    it('throws 400 when username is already taken', async () => {
+      authRepository.findByEmail.mockResolvedValue(null);
+      authRepository.findByUsername.mockResolvedValue({ id: '2', username: 'takenuser' });
+      await expect(authService.checkAvailability('free@example.com', 'takenuser')).rejects.toMatchObject({ statusCode: 400 });
+    });
   });
 
   describe('syncProfile', () => {
@@ -44,6 +67,12 @@ describe('AuthService', () => {
     it('throws 400 when username is already taken', async () => {
       authRepository.findByUsername.mockResolvedValue({ id: '2', username: 'jdoe' });
       await expect(authService.syncProfile({ id: '1', email: 'j@e.com', username: 'jdoe' })).rejects.toMatchObject({ statusCode: 400 });
+    });
+
+    it('throws 400 when username containing @ matches another user email', async () => {
+      authRepository.findByUsername.mockResolvedValue(null);
+      authRepository.findByEmail.mockResolvedValue({ id: '2', email: 'other@e.com' });
+      await expect(authService.syncProfile({ id: '1', email: 'j@e.com', username: 'other@e.com' })).rejects.toMatchObject({ statusCode: 400 });
     });
   });
 
@@ -88,12 +117,91 @@ describe('AuthService', () => {
 
     it('throws 404 when not found by email', async () => {
       authRepository.findByEmail.mockResolvedValue(null);
+      authRepository.findByUsername.mockResolvedValue(null);
       await expect(authService.resolveEmail('unknown@e.com')).rejects.toMatchObject({ statusCode: 404 });
+    });
+
+    it('resolves by username when identifier contains @ and is not an email', async () => {
+      authRepository.findByEmail.mockResolvedValue(null);
+      authRepository.findByUsername.mockResolvedValue({ email: 'owner@e.com' });
+      const result = await authService.resolveEmail('alias@e.com');
+      expect(result).toBe('owner@e.com');
     });
 
     it('throws 404 when not found by username', async () => {
       authRepository.findByUsername.mockResolvedValue(null);
       await expect(authService.resolveEmail('unknown')).rejects.toMatchObject({ statusCode: 404 });
+    });
+  });
+
+  describe('resendVerification', () => {
+    const originalFrontendUrl = process.env.FRONTEND_URL;
+
+    afterEach(() => {
+      if (originalFrontendUrl === undefined) {
+        delete process.env.FRONTEND_URL;
+      } else {
+        process.env.FRONTEND_URL = originalFrontendUrl;
+      }
+    });
+
+    it('resends signup confirmation email by email address using FRONTEND_URL', async () => {
+      process.env.FRONTEND_URL = 'https://hoptolt.vercel.app/';
+      authRepository.findByEmail.mockResolvedValue({ email: 'user@example.com' });
+      supabase.auth.resend.mockResolvedValue({ error: null });
+
+      const result = await authService.resendVerification(' USER@Example.com ');
+
+      expect(authRepository.findByEmail).toHaveBeenCalledWith('user@example.com');
+      expect(supabase.auth.resend).toHaveBeenCalledWith({
+        type: 'signup',
+        email: 'user@example.com',
+        options: { emailRedirectTo: 'https://hoptolt.vercel.app/login' },
+      });
+      expect(result).toEqual({ email: 'user@example.com' });
+    });
+
+    it('resends signup confirmation email by username without FRONTEND_URL', async () => {
+      delete process.env.FRONTEND_URL;
+      authRepository.findByUsername.mockResolvedValue({ email: 'worker@example.com' });
+      supabase.auth.resend.mockResolvedValue({ error: null });
+
+      const result = await authService.resendVerification('WorkerOne');
+
+      expect(authRepository.findByUsername).toHaveBeenCalledWith('workerone');
+      expect(supabase.auth.resend).toHaveBeenCalledWith({
+        type: 'signup',
+        email: 'worker@example.com',
+      });
+      expect(result).toEqual({ email: 'worker@example.com' });
+    });
+
+    it('throws 400 when identifier is missing', async () => {
+      await expect(authService.resendVerification('   ')).rejects.toMatchObject({ statusCode: 400 });
+    });
+
+    it('throws 404 when account does not exist', async () => {
+      authRepository.findByEmail.mockResolvedValue(null);
+      authRepository.findByUsername.mockResolvedValue(null);
+      await expect(authService.resendVerification('missing@example.com')).rejects.toMatchObject({ statusCode: 404 });
+    });
+
+    it('maps cooldown seconds and rate limit errors to 429', async () => {
+      authRepository.findByEmail.mockResolvedValue({ email: 'user@example.com' });
+      supabase.auth.resend.mockResolvedValueOnce({ error: { message: 'For security purposes, you can only request this after 42 seconds.' } });
+      await expect(authService.resendVerification('user@example.com')).rejects.toMatchObject({
+        statusCode: 429,
+        message: expect.stringContaining('42 segundos'),
+      });
+
+      supabase.auth.resend.mockResolvedValueOnce({ error: { message: 'over_email_send_rate_limit' } });
+      await expect(authService.resendVerification('user@example.com')).rejects.toMatchObject({ statusCode: 429 });
+    });
+
+    it('maps network errors to 503', async () => {
+      authRepository.findByEmail.mockResolvedValue({ email: 'user@example.com' });
+      supabase.auth.resend.mockResolvedValueOnce({ error: { message: 'fetch failed' } });
+      await expect(authService.resendVerification('user@example.com')).rejects.toMatchObject({ statusCode: 503 });
     });
   });
 
@@ -216,6 +324,31 @@ describe('AuthService', () => {
       await expect(authService.login('user@example.com', 'secret123')).rejects.toMatchObject({
         statusCode: 503
       });
+    });
+
+    it('retries login using profile email when identifier with @ is a username alias', async () => {
+      supabase.auth.signInWithPassword
+        .mockResolvedValueOnce({
+          data: { session: null, user: null },
+          error: { message: 'Invalid login credentials' }
+        })
+        .mockResolvedValueOnce({
+          data: {
+            session: { access_token: 'acc-alias', refresh_token: 'ref-alias' },
+            user: { id: 'u-alias', email: 'real@example.com' }
+          },
+          error: null
+        });
+      authRepository.findByUsername.mockResolvedValue({ id: 'u-alias', email: 'real@example.com' });
+
+      const result = await authService.login('alias@example.com', 'secret123');
+
+      expect(authRepository.findByUsername).toHaveBeenCalledWith('alias@example.com');
+      expect(supabase.auth.signInWithPassword).toHaveBeenNthCalledWith(2, {
+        email: 'real@example.com',
+        password: 'secret123'
+      });
+      expect(result.session.access_token).toBe('acc-alias');
     });
 
     it('creates missing profile automatically on successful login', async () => {

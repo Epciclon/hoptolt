@@ -11,20 +11,18 @@ const Profile = sequelize.define('Profile', {
     username: {
         type: DataTypes.STRING(50),
         allowNull: false,
-        unique: true,
         validate: {
             notEmpty: true,
             len: {
                 args: [4, 50],
                 msg: 'El nombre de usuario debe tener entre 4 y 50 caracteres'
             },
-            is: /^\w+$/
+            is: /^\S+$/
         }
     },
     email: {
         type: DataTypes.STRING(150),
         allowNull: false,
-        unique: true,
         validate: {
             isEmail: true
         }
@@ -43,7 +41,11 @@ const Profile = sequelize.define('Profile', {
     }
 }, {
     tableName: 'profiles',
-    timestamps: true
+    timestamps: true,
+    indexes: [
+        { name: 'profiles_username_key', unique: true, fields: ['username'] },
+        { name: 'profiles_email_key', unique: true, fields: ['email'] }
+    ]
 });
 
 module.exports = Profile;

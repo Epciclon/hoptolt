@@ -291,11 +291,65 @@ function scanSourceIntegrity(dirPath, isFrontend) {
   }
 }
 
+function extractMiddlewareArray(content, constName) {
+  const regex = new RegExp(`const\\s+${constName}\\s*=\\s*\\[([\\s\\S]*?)\\]`);
+  const match = regex.exec(content);
+  if (!match) return [];
+  const items = [];
+  const strRegex = /'([^']+)'/g;
+  let strMatch;
+  while ((strMatch = strRegex.exec(match[1])) !== null) {
+    items.push(strMatch[1]);
+  }
+  return items;
+}
+
+function validateFrontendRouteProtection() {
+  const middlewarePath = path.join(FRONTEND_SRC, 'middleware.ts');
+  const appDir = path.join(FRONTEND_SRC, 'app');
+  if (!fs.existsSync(middlewarePath) || !fs.existsSync(appDir)) {
+    addError('[Seguridad de Rutas] No se encontro middleware.ts o el directorio app/.');
+    return;
+  }
+
+  const middlewareContent = fs.readFileSync(middlewarePath, 'utf8');
+  const publicPaths = extractMiddlewareArray(middlewareContent, 'PUBLIC_PATHS');
+  const guestOnlyPaths = extractMiddlewareArray(middlewareContent, 'GUEST_ONLY_PATHS');
+  const authOnlyPaths = extractMiddlewareArray(middlewareContent, 'AUTHENTICATED_ONLY_PATHS');
+  const declaredRoutes = new Set([...publicPaths, ...guestOnlyPaths, ...authOnlyPaths]);
+  const guestOnlySet = new Set(guestOnlyPaths);
+
+  const entries = fs.readdirSync(appDir, { withFileTypes: true });
+  for (const entry of entries) {
+    if (!entry.isDirectory() || entry.name === 'dashboard') continue;
+    const pagePath = path.join(appDir, entry.name, 'page.tsx');
+    if (!fs.existsSync(pagePath)) continue;
+
+    const routePath = `/${entry.name}`;
+    if (!declaredRoutes.has(routePath)) {
+      addError(
+        `[Seguridad de Rutas] La ruta raiz "${routePath}" no esta declarada en PUBLIC_PATHS, GUEST_ONLY_PATHS o AUTHENTICATED_ONLY_PATHS en frontend/src/middleware.ts`
+      );
+      continue;
+    }
+
+    if (guestOnlySet.has(routePath) && routePath !== '/reset-password') {
+      const pageContent = fs.readFileSync(pagePath, 'utf8');
+      if (!pageContent.includes('useAuthContext') || !pageContent.includes('/active-session')) {
+        addError(
+          `[Seguridad de Rutas] La ruta solo-invitado "${routePath}" debe protegerse en cliente usando useAuthContext y redirigiendo sesiones activas a /active-session`
+        );
+      }
+    }
+  }
+}
+
 function main() {
   validateTopLevelEntries(BACKEND_SRC, ALLOWED_BACKEND_TOP_LEVEL, 'Backend Top-Level');
   validateTopLevelEntries(FRONTEND_SRC, ALLOWED_FRONTEND_TOP_LEVEL, 'Frontend Top-Level');
   validateBackendModules();
   validateFrontendModules();
+  validateFrontendRouteProtection();
   scanSourceIntegrity(BACKEND_SRC, false);
   scanSourceIntegrity(FRONTEND_SRC, true);
 

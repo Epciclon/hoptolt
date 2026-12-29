@@ -1,3 +1,5 @@
+import packageJson from '../../package.json';
+
 export const CAGE_TYPES = ['engorde', 'reproducción'] as const;
 export type CageType = (typeof CAGE_TYPES)[number];
 
@@ -31,5 +33,5 @@ export type MortalityCause = (typeof MORTALITY_CAUSES)[number];
 export const USER_ROLES = ['Propietario', 'Administrador', 'Trabajador'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
-export const APP_VERSION = '3.8.0';
+export const APP_VERSION = packageJson.version;
 export const APP_COPYRIGHT = '© 2026 Hoptolt Ecuador';

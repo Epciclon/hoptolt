@@ -125,6 +125,7 @@ export function RaceForm({ mode, defaultValues, raceId, onSuccess, onCancel }: R
       <Input
         label="Nombre de la raza"
         required
+        autoComplete="off"
         placeholder="Ej: Nueva Zelanda"
         error={errors.name?.message}
         {...register('name')}
@@ -138,6 +139,7 @@ export function RaceForm({ mode, defaultValues, raceId, onSuccess, onCancel }: R
       <Input
         label="Descripción"
         required
+        autoComplete="off"
         placeholder="Breve descripción de la raza"
         error={errors.description?.message}
         {...register('description')}
