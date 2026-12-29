@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/modules/auth/hooks/useAuth';
 import { authService } from '@/modules/auth/services/auth.service';
 import { useToast } from '@/shared/contexts/ToastContext';
@@ -8,19 +8,35 @@ import { Card, Button, Input, Dialog } from '@/shared/ui';
 import { User, Lock, Trash2, Eye, EyeOff, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+function validateProfileFullName(value: string): string | undefined {
+  const clean = value.trim();
+  if (!clean) return 'El nombre completo es obligatorio';
+  if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(clean)) return 'Solo letras y espacios';
+  return undefined;
+}
+
+function validateProfileUsername(value: string): string | undefined {
+  const clean = value.trim();
+  if (!clean) return 'El nombre de usuario es obligatorio';
+  if (clean.length < 4) return 'Mínimo 4 caracteres';
+  if (clean.length > 50) return 'Máximo 50 caracteres';
+  if (/\s/.test(clean)) return 'No puede contener espacios';
+  return undefined;
+}
+
+function validateNewPasswordField(value: string): string | undefined {
+  if (value.length < 6) return 'La nueva contraseña debe tener al menos 6 caracteres';
+  if (!/\d/.test(value)) return 'La nueva contraseña debe contener al menos un número';
+  if (!/[!@#$%^&*(),.?":{}|<>_]/.test(value)) return 'La nueva contraseña debe contener al menos un carácter especial como @#$%';
+  return undefined;
+}
+
 function validatePasswordChange(current: string, newPass: string, confirm: string): string | null {
   if (!current || !newPass || !confirm) {
     return 'Por favor completa todos los campos de contraseña';
   }
-  if (newPass.length < 6) {
-    return 'La nueva contraseña debe tener al menos 6 caracteres';
-  }
-  if (!/\d/.test(newPass)) {
-    return 'La nueva contraseña debe contener al menos un número';
-  }
-  if (!/[!@#$%^&*(),.?":{}|<>_]/.test(newPass)) {
-    return 'La nueva contraseña debe contener al menos un carácter especial como @#$%';
-  }
+  const newPassError = validateNewPasswordField(newPass);
+  if (newPassError) return newPassError;
   if (newPass !== confirm) {
     return 'La nueva contraseña y su confirmación no coinciden';
   }
@@ -44,10 +60,28 @@ function ProfilePersonalForm({
 }: Readonly<ProfilePersonalFormProps>) {
   const [fullName, setFullName] = useState(defaultFullName);
   const [username, setUsername] = useState(defaultUsername);
+  const [touched, setTouched] = useState({ fullName: false, username: false });
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    setFullName(defaultFullName);
+  }, [defaultFullName]);
+
+  useEffect(() => {
+    setUsername(defaultUsername);
+  }, [defaultUsername]);
+
+  const fullNameError = validateProfileFullName(fullName);
+  const usernameError = validateProfileUsername(username);
+  const visibleFullNameError = (touched.fullName || submitted) ? fullNameError : undefined;
+  const visibleUsernameError = (touched.username || submitted) ? usernameError : undefined;
+  const hasValidationErrors = Boolean(fullNameError || usernameError);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await onSubmit(fullName, username);
+    setSubmitted(true);
+    if (hasValidationErrors) return;
+    await onSubmit(fullName.trim(), username.trim());
   };
 
   return (
@@ -61,18 +95,29 @@ function ProfilePersonalForm({
         <Input
           label="Nombre Completo"
           required
+          autoComplete="name"
           value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
+          onChange={(e) => {
+            setFullName(e.target.value);
+            if (!touched.fullName) setTouched((prev) => ({ ...prev, fullName: true }));
+          }}
+          error={visibleFullNameError}
           placeholder="Tu nombre completo"
         />
 
         <Input
           label="Nombre de Usuario"
           required
+          autoComplete="nickname"
+          spellCheck={false}
+          autoCapitalize="none"
           value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          placeholder="Tu nombre de usuario"
-          hint="Debe ser único y sin espacios"
+          onChange={(e) => {
+            setUsername(e.target.value);
+            if (!touched.username) setTouched((prev) => ({ ...prev, username: true }));
+          }}
+          error={visibleUsernameError}
+          placeholder="Ej: usuario123"
         />
 
         <Input
@@ -84,7 +129,7 @@ function ProfilePersonalForm({
         />
 
         <div className="pt-4 border-t border-default flex flex-col sm:flex-row sm:justify-end">
-          <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto">
+          <Button type="submit" disabled={isSubmitting || hasValidationErrors} className="w-full sm:w-auto">
             {isSubmitting ? 'Guardando...' : 'Guardar Cambios'}
           </Button>
         </div>
@@ -106,6 +151,11 @@ function ProfilePasswordForm({ onSubmit, isSubmitting }: Readonly<ProfilePasswor
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  const newPasswordError = newPassword ? validateNewPasswordField(newPassword) : undefined;
+  const confirmPasswordError = confirmPassword && confirmPassword !== newPassword
+    ? 'La nueva contraseña y su confirmación no coinciden'
+    : undefined;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     await onSubmit(currentPassword, newPassword, confirmPassword);
@@ -123,6 +173,7 @@ function ProfilePasswordForm({ onSubmit, isSubmitting }: Readonly<ProfilePasswor
           type={showCurrentPassword ? 'text' : 'password'}
           label="Contraseña Actual"
           required
+          autoComplete="current-password"
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
           placeholder="Ingrese su contraseña actual"
@@ -142,8 +193,10 @@ function ProfilePasswordForm({ onSubmit, isSubmitting }: Readonly<ProfilePasswor
           type={showNewPassword ? 'text' : 'password'}
           label="Nueva Contraseña"
           required
+          autoComplete="new-password"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
+          error={newPasswordError}
           placeholder="Mínimo 6 caracteres, 1 número y 1 símbolo"
           endAdornment={
             <button
@@ -161,8 +214,10 @@ function ProfilePasswordForm({ onSubmit, isSubmitting }: Readonly<ProfilePasswor
           type={showConfirmPassword ? 'text' : 'password'}
           label="Confirmar Nueva Contraseña"
           required
+          autoComplete="new-password"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
+          error={confirmPasswordError}
           placeholder="Repita la nueva contraseña"
           endAdornment={
             <button
@@ -231,6 +286,7 @@ function ProfileDeleteModal({ open, onClose, onConfirm, isDeleting }: Readonly<P
         <Input
           type={showDeletePassword ? 'text' : 'password'}
           required
+          autoComplete="current-password"
           label="Contraseña Actual"
           placeholder="Introduce tu contraseña actual"
           value={deletePassword}

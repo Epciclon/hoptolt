@@ -3,6 +3,15 @@ const authService = require('./auth.service');
 const { toProfileDTO } = require('../../common/dtos/profile.dto');
 const AppError = require('../../errors/AppError');
 
+exports.checkAvailability = catchAsync(async (req, res) => {
+    const { email, username } = req.body || {};
+    await authService.checkAvailability(email, username);
+    res.status(200).json({
+        success: true,
+        available: true
+    });
+});
+
 exports.syncProfile = catchAsync(async (req, res) => {
     const profile = await authService.syncProfile(req.body);
     res.status(201).json({
@@ -37,6 +46,19 @@ exports.resolveEmail = catchAsync(async (req, res) => {
     }
     const email = await authService.resolveEmail(identifier);
     res.status(200).json({ success: true, email });
+});
+
+exports.resendVerification = catchAsync(async (req, res) => {
+    const target = req.body.email || req.body.identifier;
+    if (!target) {
+        throw new AppError('El correo electrónico o usuario es obligatorio.', 400);
+    }
+    const result = await authService.resendVerification(target);
+    res.status(200).json({
+        success: true,
+        message: 'Correo de verificación reenviado correctamente. Revisa tu bandeja de entrada o spam.',
+        email: result.email
+    });
 });
 
 exports.login = catchAsync(async (req, res) => {

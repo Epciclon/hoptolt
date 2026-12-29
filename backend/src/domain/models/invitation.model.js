@@ -25,8 +25,7 @@ const Invitation = sequelize.define('Invitation', {
     token: {
         type: DataTypes.UUID,
         allowNull: false,
-        defaultValue: DataTypes.UUIDV4,
-        unique: true
+        defaultValue: DataTypes.UUIDV4
     },
     status: {
         type: DataTypes.ENUM('pending', 'accepted', 'revoked'),
@@ -35,7 +34,10 @@ const Invitation = sequelize.define('Invitation', {
     }
 }, {
     tableName: 'invitations',
-    timestamps: true
+    timestamps: true,
+    indexes: [
+        { name: 'invitations_token_key', unique: true, fields: ['token'] }
+    ]
 });
 
 module.exports = Invitation;

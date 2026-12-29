@@ -29,9 +29,9 @@ const VACCINES_PREDEFINED = [
 ];
 
 const schema = z.object({
-  name: z.string().min(1, 'El nombre es obligatorio').max(50, 'Máximo 50 caracteres'),
+  name: z.string().trim().min(1, 'El nombre es obligatorio').max(50, 'Máximo 50 caracteres'),
   province: z.string().min(1, 'La provincia es obligatoria'),
-  location: z.string().min(1, 'La ubicación es obligatoria').max(100, 'Máximo 100 caracteres'),
+  location: z.string().trim().min(1, 'La ubicación es obligatoria').max(100, 'Máximo 100 caracteres'),
   totalCapacity: z.coerce.number().int('Debe ser un número entero').min(1, 'Mínimo 1 jaula').max(999, 'Máximo 999 jaulas'),
   foodTypes: z.array(z.string()).min(1, 'Selecciona al menos un tipo de alimento'),
   vaccines: z.array(z.object({
@@ -121,7 +121,7 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
     if (!selectedFoods.includes(food)) {
       const newFoods = [...selectedFoods, food];
       setSelectedFoods(newFoods);
-      setValue('foodTypes', newFoods);
+      setValue('foodTypes', newFoods, { shouldValidate: true });
     }
     setFoodSearch('');
     setShowFoodDropdown(false);
@@ -132,7 +132,7 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
     if (trimmed && !selectedFoods.includes(trimmed)) {
       const newFoods = [...selectedFoods, trimmed];
       setSelectedFoods(newFoods);
-      setValue('foodTypes', newFoods);
+      setValue('foodTypes', newFoods, { shouldValidate: true });
       setCustomFood('');
       setShowCustomFoodModal(false);
     }
@@ -141,7 +141,7 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
   const removeFood = (food: string) => {
     const newFoods = selectedFoods.filter(f => f !== food);
     setSelectedFoods(newFoods);
-    setValue('foodTypes', newFoods);
+    setValue('foodTypes', newFoods, { shouldValidate: true });
   };
 
   const handleVaccineSelect = (vaccine: { name: string; period: number }) => {
@@ -154,7 +154,7 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
     if (!selectedVaccines.some(v => v.name === vaccine.name)) {
       const newVaccines = [...selectedVaccines, vaccine];
       setSelectedVaccines(newVaccines);
-      setValue('vaccines', newVaccines);
+      setValue('vaccines', newVaccines, { shouldValidate: true });
     }
     setVaccineSearch('');
     setShowVaccineDropdown(false);
@@ -176,11 +176,11 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
   const removeVaccine = (name: string) => {
     const newVaccines = selectedVaccines.filter(v => v.name !== name);
     setSelectedVaccines(newVaccines);
-    setValue('vaccines', newVaccines);
+    setValue('vaccines', newVaccines, { shouldValidate: true });
   };
 
   const handleProvinceSelect = (province: string) => {
-    setValue('province', province);
+    setValue('province', province, { shouldValidate: true });
     setProvinceSearch(province);
     setShowProvinceDropdown(false);
   };
@@ -220,6 +220,7 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
       <Input
         label="Nombre del Galpón"
         required
+        autoComplete="off"
         placeholder="Ej: Galpón Principal"
         error={errors.name?.message}
         {...register('name')}
@@ -235,7 +236,13 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
             placeholder="Buscar provincia..."
             autoComplete="off"
             value={provinceSearch}
-            onChange={(e) => { setProvinceSearch(e.target.value); setShowProvinceDropdown(true); }}
+            onChange={(e) => {
+              const typed = e.target.value;
+              setProvinceSearch(typed);
+              setShowProvinceDropdown(true);
+              const exactMatch = PROVINCES.find(p => p.toLowerCase() === typed.trim().toLowerCase());
+              setValue('province', exactMatch || '', { shouldValidate: true });
+            }}
             onFocus={() => setShowProvinceDropdown(true)}
           />
           <DropdownPortal
@@ -263,6 +270,7 @@ export function GalponForm({ defaultValues, galponId, mode, onSuccess, onCancel 
       <Input
         label="Ubicación"
         required
+        autoComplete="off"
         placeholder="Ej: Sector norte"
         error={errors.location?.message}
         {...register('location')}

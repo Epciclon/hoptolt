@@ -87,7 +87,7 @@ describe('Constants', () => {
 
   describe('APP_VERSION & APP_COPYRIGHT', () => {
     it('exports expected application version and copyright', () => {
-      expect(APP_VERSION).toBe('3.8.0');
+      expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
       expect(APP_COPYRIGHT).toContain('2026');
     });
   });

@@ -14,7 +14,7 @@ import { translateAuthError } from '@/modules/auth/utils/auth-errors';
 import { APP_VERSION, APP_COPYRIGHT } from '@/lib/constants';
 
 const schema = z.object({
-  identifier: z.string().min(1, 'El usuario o correo electrónico es obligatorio.'),
+  identifier: z.string().trim().min(1, 'El usuario o correo electrónico es obligatorio.'),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -125,7 +125,7 @@ export default function ForgotPasswordPage() {
                   : 'border-slate-300 dark:border-slate-700 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20'
               }`}
               placeholder="Ingrese su usuario o correo"
-              autoComplete="email"
+              autoComplete="username"
             />
             {errors.identifier && (
               <p className="text-red-500 text-sm mt-1">{errors.identifier.message}</p>

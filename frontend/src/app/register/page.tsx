@@ -7,22 +7,26 @@ import { z } from 'zod';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { authService } from '@/modules/auth/services/auth.service';
-import { Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { AuthLayout } from '@/modules/auth/components/AuthLayout';
 import { useToast } from '@/shared/contexts/ToastContext';
 import { useAuthContext } from '@/modules/auth/contexts/AuthContext';
+import { savePendingVerification } from '@/modules/auth/utils/pending-verification';
 import { APP_VERSION, APP_COPYRIGHT } from '@/lib/constants';
 
 const schema = z.object({
   username: z
     .string()
+    .trim()
     .min(4, 'Mínimo 4 caracteres')
     .max(50, 'Máximo 50 caracteres')
-    .regex(/^\w+$/, 'Solo letras, números y guión bajo'),
+    .refine((val) => !/\s/.test(val), 'No puede contener espacios'),
   email: z.string()
+    .trim()
     .email('Ingresa un correo válido'),
   fullName: z
     .string()
+    .trim()
     .min(1, 'El nombre es obligatorio')
     .regex(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/, 'Solo letras y espacios'),
   password: z
@@ -53,6 +57,9 @@ interface RegisterTextFieldProps {
   label: string;
   placeholder: string;
   type?: 'text' | 'email';
+  autoComplete?: string;
+  spellCheck?: boolean;
+  autoCapitalize?: string;
   registration: ReturnType<ReturnType<typeof useForm<FormValues>>['register']>;
   errorMessage?: string;
 }
@@ -62,9 +69,21 @@ function RegisterTextField({
   label,
   placeholder,
   type = 'text',
+  autoComplete,
+  spellCheck,
+  autoCapitalize,
   registration,
   errorMessage,
 }: Readonly<RegisterTextFieldProps>) {
+  const ignoreManagerProps = id === 'username'
+    ? {
+      'data-lpignore': 'true',
+      'data-1p-ignore': 'true',
+      'data-bwignore': 'true',
+      'data-form-type': 'other',
+    }
+    : {};
+
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-semibold text-main mb-2">{label}</label>
@@ -72,6 +91,10 @@ function RegisterTextField({
         {...registration}
         id={id}
         type={type}
+        autoComplete={autoComplete}
+        spellCheck={spellCheck}
+        autoCapitalize={autoCapitalize}
+        {...ignoreManagerProps}
         className={getInputClassName(Boolean(errorMessage))}
         placeholder={placeholder}
       />
@@ -84,6 +107,7 @@ interface RegisterPasswordFieldProps {
   id: 'password' | 'confirmPassword';
   label: string;
   visible: boolean;
+  autoComplete?: string;
   onToggleVisibility: () => void;
   registration: ReturnType<ReturnType<typeof useForm<FormValues>>['register']>;
   errorMessage?: string;
@@ -93,6 +117,7 @@ function RegisterPasswordField({
   id,
   label,
   visible,
+  autoComplete = 'new-password',
   onToggleVisibility,
   registration,
   errorMessage,
@@ -105,6 +130,7 @@ function RegisterPasswordField({
           {...registration}
           id={id}
           type={visible ? 'text' : 'password'}
+          autoComplete={autoComplete}
           className={getInputClassName(Boolean(errorMessage), 'pr-12')}
           placeholder="••••••"
         />
@@ -128,7 +154,6 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
-  const [registerError, setRegisterError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && user && !isRedirecting) {
@@ -136,13 +161,21 @@ export default function RegisterPage() {
     }
   }, [user, loading, router, isRedirecting]);
 
-  const { register, handleSubmit, watch, formState: { errors, isSubmitting } } = useForm<FormValues>({
+  const { register, handleSubmit, watch, trigger, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     mode: 'onChange',
     reValidateMode: 'onChange',
   });
 
   const termsAccepted = watch('terms');
+  const passwordValue = watch('password');
+  const confirmPasswordValue = watch('confirmPassword');
+
+  useEffect(() => {
+    if (confirmPasswordValue) {
+      void trigger('confirmPassword');
+    }
+  }, [passwordValue, confirmPasswordValue, trigger]);
   const isBusy = isSubmitting || isRedirecting;
   const busyText = isRedirecting ? 'Redirigiendo...' : 'Creando cuenta...';
   const submitButtonStyle = termsAccepted
@@ -151,18 +184,21 @@ export default function RegisterPage() {
 
   const onSubmit = async (values: FormValues) => {
     if (isBusy) return;
-    setRegisterError(null);
     try {
-      await authService.register(values);
+      const normalizedValues = {
+        ...values,
+        fullName: values.fullName.trim(),
+        username: values.username.trim(),
+        email: values.email.trim().toLowerCase(),
+      };
+      await authService.register(normalizedValues);
+      savePendingVerification(normalizedValues.email);
       setIsRedirecting(true);
-      showToast('Registro exitoso. Por favor revisa la bandeja de entrada de tu correo electrónico o spam para verificar tu cuenta antes de iniciar sesión.', 'success');
-      setTimeout(() => {
-        router.push('/login?registered=true');
-      }, 5000);
+      showToast('Cuenta creada correctamente. Revisa tu correo electrónico para verificarla.', 'success');
+      router.replace('/verify-email');
     } catch (err: any) {
       setIsRedirecting(false);
       const msg = err instanceof Error ? err.message : 'Error al registrar la cuenta.';
-      setRegisterError(msg);
       showToast(msg, 'error');
     }
   };
@@ -184,20 +220,24 @@ export default function RegisterPage() {
         <p className="text-muted">Completa los datos para registrarte</p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 animate-fade-in-right" style={{ animationDelay: '0.4s' }}>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4 animate-fade-in-right" style={{ animationDelay: '0.4s' }}>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <RegisterTextField
             id="fullName"
             label="Nombre Completo"
-            placeholder="Darwin P"
+            placeholder="Ej: Juan Pérez"
+            autoComplete="name"
             registration={register('fullName')}
             errorMessage={errors.fullName?.message}
           />
           <RegisterTextField
             id="username"
             label="Nombre de Usuario"
-            placeholder="DarwinP"
+            placeholder="Ej: usuario123"
+            autoComplete="nickname"
+            spellCheck={false}
+            autoCapitalize="none"
             registration={register('username')}
             errorMessage={errors.username?.message}
           />
@@ -208,6 +248,9 @@ export default function RegisterPage() {
           label="Correo Electrónico"
           type="email"
           placeholder="correo@ejemplo.com"
+          autoComplete="email"
+          spellCheck={false}
+          autoCapitalize="none"
           registration={register('email')}
           errorMessage={errors.email?.message}
         />
@@ -217,6 +260,7 @@ export default function RegisterPage() {
             id="password"
             label="Contraseña"
             visible={showPassword}
+            autoComplete="new-password"
             onToggleVisibility={() => setShowPassword(!showPassword)}
             registration={register('password')}
             errorMessage={errors.password?.message}
@@ -225,6 +269,7 @@ export default function RegisterPage() {
             id="confirmPassword"
             label="Confirmar Contraseña"
             visible={showConfirmPassword}
+            autoComplete="new-password"
             onToggleVisibility={() => setShowConfirmPassword(!showConfirmPassword)}
             registration={register('confirmPassword')}
             errorMessage={errors.confirmPassword?.message}
@@ -247,13 +292,6 @@ export default function RegisterPage() {
           </label>
           {errors.terms && <p className="text-red-500 text-sm mt-1 ml-8">{errors.terms.message}</p>}
         </div>
-
-        {registerError && (
-          <div role="alert" className="flex items-start gap-2.5 p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300 text-sm">
-            <AlertCircle size={18} className="shrink-0 mt-0.5" />
-            <span>{registerError}</span>
-          </div>
-        )}
 
         <button
           type="submit"

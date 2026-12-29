@@ -6,12 +6,21 @@ import { translateAuthError } from '../utils/auth-errors';
 export const authService = {
 
   async register(payload: RegisterDto): Promise<Profile> {
+    await api.post('/auth/check-availability', {
+      email: payload.email.trim().toLowerCase(),
+      username: payload.username.trim().toLowerCase(),
+    });
+
     const supabase = createClient();
+    const emailRedirectTo = typeof window !== 'undefined'
+      ? `${window.location.origin}/login`
+      : undefined;
 
     const { data, error } = await supabase.auth.signUp({
       email: payload.email,
       password: payload.password,
       options: {
+        emailRedirectTo,
         data: {
           username: payload.username,
           fullName: payload.fullName,
@@ -21,6 +30,9 @@ export const authService = {
 
     if (error) throw new Error(translateAuthError(error));
     if (!data.user) throw new Error('No se pudo crear el usuario en Supabase.');
+    if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw new Error('Ya existe una cuenta registrada con este correo electrónico.');
+    }
 
     const { data: syncData } = await api.post<SyncProfileResponse>('/auth/sync-profile', {
       id: data.user.id,
@@ -30,6 +42,22 @@ export const authService = {
     });
 
     return syncData.user;
+  },
+
+  async resolveEmail(identifier: string): Promise<string> {
+    const clean = identifier.trim();
+    const { data: resolveData } = await api.get<{ success: boolean; email: string }>(
+      `/auth/resolve-email?identifier=${encodeURIComponent(clean)}`
+    );
+    return resolveData.email;
+  },
+
+  async resendVerificationEmail(email: string): Promise<string> {
+    const { data } = await api.post<{ success: boolean; message?: string; email?: string }>(
+      '/auth/resend-verification',
+      { email: email.trim().toLowerCase() }
+    );
+    return data.message || 'Correo de verificación reenviado correctamente.';
   },
 
   async login(payload: LoginDto): Promise<void> {
@@ -119,14 +147,7 @@ export const authService = {
 
   async requestPasswordReset(identifier: string): Promise<void> {
     const supabase = createClient();
-
-    let email = identifier.trim();
-    if (!email.includes('@')) {
-      const { data: resolveData } = await api.get<{ success: boolean; email: string }>(
-        `/auth/resolve-email?identifier=${encodeURIComponent(identifier)}`
-      );
-      email = resolveData.email;
-    }
+    const email = await this.resolveEmail(identifier);
 
     const redirectTo = typeof window !== 'undefined'
       ? `${window.location.origin}/reset-password`

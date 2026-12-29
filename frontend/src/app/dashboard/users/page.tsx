@@ -20,7 +20,7 @@ import { SystemAuditLogTab } from '@/modules/farmMember/components/SystemAuditLo
 import { usePersistentTab } from '@/shared/hooks/usePersistentTab';
 
 const schema = z.object({
-  email: z.string().email('Ingresa un correo válido')
+  email: z.string().trim().email('Ingresa un correo válido')
 });
 
 function UsersPageContent() {
@@ -58,7 +58,7 @@ function UsersPageContent() {
   const onInvite = async (data: { email: string }) => {
     setSubmitting(true);
     try {
-      const success = await createInvitation(activeGalpon!.id, data.email);
+      const success = await createInvitation(activeGalpon!.id, data.email.trim().toLowerCase());
       if (success) {
         setIsModalOpen(false);
         reset();
@@ -314,6 +314,7 @@ function UsersPageContent() {
             <Input
               label="Correo Electrónico"
               type="email"
+              autoComplete="off"
               placeholder="correo@ejemplo.com"
               error={errors.email?.message}
               {...register('email')}

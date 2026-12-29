@@ -1,6 +1,26 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 
+const PUBLIC_PATHS = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
+  '/terms',
+  '/privacy',
+];
+
+const GUEST_ONLY_PATHS = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
+];
+
+const AUTHENTICATED_ONLY_PATHS = ['/active-session'];
+
 function isRecoverySession(accessToken?: string): boolean {
   if (!accessToken) return false
   try {
@@ -17,18 +37,36 @@ function isRecoverySession(accessToken?: string): boolean {
   }
 }
 
+function buildResetRedirect(request: NextRequest, searchParams: URLSearchParams): NextResponse {
+  const resetUrl = new URL('/reset-password', request.url);
+  searchParams.forEach((val, key) => {
+    resetUrl.searchParams.set(key, val);
+  });
+  return NextResponse.redirect(resetUrl);
+}
+
 function checkRecoveryParamRedirect(request: NextRequest, pathname: string): NextResponse | null {
+  const searchParams = request.nextUrl.searchParams;
+  const typeParam = searchParams.get('type');
+
+  if (pathname.startsWith('/verify-email') && searchParams.toString().length > 0) {
+    if (typeParam === 'recovery') {
+      return buildResetRedirect(request, searchParams);
+    }
+    return NextResponse.redirect(new URL('/login', request.url));
+  }
+
+  if (typeParam === 'signup' || typeParam === 'email') {
+    return null;
+  }
+
   const isRecoveryParam =
-    request.nextUrl.searchParams.get('type') === 'recovery' ||
-    request.nextUrl.searchParams.has('token_hash') ||
-    request.nextUrl.searchParams.has('code');
+    typeParam === 'recovery' ||
+    searchParams.has('token_hash') ||
+    searchParams.has('code');
 
   if (isRecoveryParam && !pathname.startsWith('/reset-password')) {
-    const resetUrl = new URL('/reset-password', request.url);
-    request.nextUrl.searchParams.forEach((val, key) => {
-      resetUrl.searchParams.set(key, val);
-    });
-    return NextResponse.redirect(resetUrl);
+    return buildResetRedirect(request, searchParams);
   }
   return null;
 }
@@ -54,15 +92,14 @@ export async function middleware(request: NextRequest) {
   const recoveryRedirect = checkRecoveryParamRedirect(request, pathname);
   if (recoveryRedirect) return recoveryRedirect;
 
-  const publicPaths = ['/login', '/register', '/forgot-password', '/reset-password', '/terms', '/privacy'];
-  const isPublic = publicPaths.some((p) => pathname.startsWith(p));
+  const isExplicitAuthenticatedOnly = AUTHENTICATED_ONLY_PATHS.some((p) => pathname.startsWith(p));
+  const isPublic = !isExplicitAuthenticatedOnly && PUBLIC_PATHS.some((p) => pathname.startsWith(p));
 
-  const guestOnlyPaths = ['/login', '/register', '/forgot-password', '/reset-password'];
   const isRecoveryLink = pathname.startsWith('/reset-password') && (
     request.nextUrl.searchParams.has('code') ||
     request.nextUrl.searchParams.has('token_hash')
   );
-  const isGuestOnly = guestOnlyPaths.some((p) => pathname.startsWith(p)) && !isRecoveryLink;
+  const isGuestOnly = GUEST_ONLY_PATHS.some((p) => pathname.startsWith(p)) && !isRecoveryLink;
 
   let response = NextResponse.next({ request });
 
@@ -102,7 +139,7 @@ export async function middleware(request: NextRequest) {
   const accessRedirect = checkUserAccessRedirect(user, pathname, isGuestOnly, isPublic, request);
   if (accessRedirect) return accessRedirect;
 
-  if (!isPublic) {
+  if (!isPublic || pathname.startsWith('/verify-email')) {
     response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0, s-maxage=0');
     response.headers.set('Pragma', 'no-cache');
     response.headers.set('Expires', '0');
