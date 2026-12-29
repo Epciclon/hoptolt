@@ -13,7 +13,7 @@ jest.mock('../../../src/common/middlewares/auth.middleware', () => ({
 const authService = require('../../../src/modules/auth/auth.service');
 const authRepository = require('../../../src/modules/auth/auth.repository');
 const { supabase } = require('../../../src/common/middlewares/auth.middleware');
-const { Profile, Galpon, FarmMember, Notification, AuditLog } = require('../../../src/domain/models');
+const { Profile, Galpon, Cage, Rabbit, Incident, FarmMember, Notification, AuditLog } = require('../../../src/domain/models');
 
 describe('AuthService', () => {
   beforeEach(() => {
@@ -206,6 +206,42 @@ describe('AuthService', () => {
         message: 'Credenciales incorrectas. Verifica tu usuario y contraseña. Intento 2 de 5.'
       });
     });
+
+    it('throws 503 when supabase fails with network error', async () => {
+      supabase.auth.signInWithPassword.mockResolvedValue({
+        data: { session: null, user: null },
+        error: { message: 'fetch failed' }
+      });
+
+      await expect(authService.login('user@example.com', 'secret123')).rejects.toMatchObject({
+        statusCode: 503
+      });
+    });
+
+    it('creates missing profile automatically on successful login', async () => {
+      authRepository.findById.mockResolvedValue(null);
+      authRepository.upsert.mockResolvedValue({ id: 'u-new', email: 'new@example.com' });
+      supabase.auth.signInWithPassword.mockResolvedValue({
+        data: {
+          session: { access_token: 'acc', refresh_token: 'ref' },
+          user: {
+            id: 'u-new',
+            email: 'new@example.com',
+            user_metadata: { fullName: 'New User', username: 'NewUser' }
+          }
+        },
+        error: null
+      });
+
+      await authService.login('new@example.com', 'secret123');
+
+      expect(authRepository.upsert).toHaveBeenCalledWith({
+        id: 'u-new',
+        email: 'new@example.com',
+        fullName: 'New User',
+        username: 'newuser'
+      });
+    });
   });
 
   describe('updateProfile', () => {
@@ -248,6 +284,26 @@ describe('AuthService', () => {
       AuditLog.destroy.mockResolvedValue(0);
 
       await expect(authService.deleteAccount('1', 'pass')).resolves.not.toThrow();
+    });
+
+    it('cascades owned galpones, soft-deleted rabbits, incidents, and clears activeGalponId', async () => {
+      Profile.findByPk.mockResolvedValue({ id: '1', email: 'j@e.com' });
+      supabase.auth.signInWithPassword.mockResolvedValue({ error: null });
+      Galpon.findAll.mockResolvedValue([{ id: 10 }]);
+      Cage.findAll.mockResolvedValue([{ id: 20 }]);
+      Rabbit.findAll.mockResolvedValue([{ id: 30 }]);
+      FarmMember.findAll.mockResolvedValue([{ id: 40 }]);
+      Incident.update = jest.fn().mockResolvedValue([0]);
+      Incident.destroy = jest.fn().mockResolvedValue(1);
+      Profile.update = jest.fn().mockResolvedValue([1]);
+
+      await authService.deleteAccount('1', 'pass');
+
+      expect(Rabbit.findAll).toHaveBeenCalledWith(expect.objectContaining({ paranoid: false }));
+      expect(Rabbit.destroy).toHaveBeenCalledWith(expect.objectContaining({ force: true }));
+      expect(Incident.update).toHaveBeenCalledWith({ reviewedBy: null }, expect.any(Object));
+      expect(Incident.destroy).toHaveBeenCalled();
+      expect(Profile.update).toHaveBeenCalledWith({ activeGalponId: null }, expect.any(Object));
     });
 
     it('throws 401 on wrong password', async () => {

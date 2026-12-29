@@ -10,8 +10,9 @@ export function QueryProvider({ children }: Readonly<{ children: React.ReactNode
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 1000 * 60 * 5, // 5 minutos por defecto para datos no cambiantes
-            refetchOnWindowFocus: false, // No refetching automático al cambiar de pestaña para evitar 429
+            staleTime: 1000 * 60 * 5,
+            gcTime: 1000 * 60 * 15,
+            refetchOnWindowFocus: false,
             retry: 1,
           },
         },

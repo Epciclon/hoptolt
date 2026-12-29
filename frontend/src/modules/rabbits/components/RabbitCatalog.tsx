@@ -3,7 +3,7 @@
 import { useRabbits } from '../hooks/useRabbits';
 import { useRaces } from '../../races/hooks/useRaces';
 import type { Rabbit } from '../types/rabbit.types';
-import { Button, ConfirmDialog, Dialog, Badge, LoadingMessage, CatalogCard } from '@/shared/ui';
+import { Button, ConfirmDialog, Dialog, Badge, CatalogCard, CatalogGridSkeleton } from '@/shared/ui';
 import { FilterBar } from '@/shared/ui/FilterBar';
 import { Pagination } from '@/shared/ui/Pagination';
 import { useState, useEffect } from 'react';
@@ -91,7 +91,7 @@ export function RabbitCatalog({ onSuccess }: Readonly<RabbitCatalogProps>) {
       />
 
       {loading && (
-        <LoadingMessage message="Cargando conejos..." />
+        <CatalogGridSkeleton count={6} />
       )}
       {!loading && rabbits.length === 0 && (
         <p className="text-sm text-muted text-center py-8 bg-theme-surface rounded-lg border border-strong">No hay conejos registrados con esos filtros.</p>

@@ -36,7 +36,10 @@ const Notification = sequelize.define('Notification', {
     }
 }, {
     tableName: 'notifications',
-    timestamps: true
+    timestamps: true,
+    indexes: [
+        { fields: ['profileId', 'read', 'createdAt'] }
+    ]
 });
 
 module.exports = Notification;

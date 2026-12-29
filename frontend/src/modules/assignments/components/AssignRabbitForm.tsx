@@ -43,6 +43,8 @@ export function AssignRabbitForm({ onSuccess, onCancel }: Readonly<AssignRabbitF
 
   const { handleSubmit, formState: { errors, isSubmitting }, setValue } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
     defaultValues: { rabbitIds: [] },
   });
 

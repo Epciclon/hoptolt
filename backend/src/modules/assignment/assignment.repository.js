@@ -1,5 +1,5 @@
 const { Assignment, Rabbit, Cage } = require('../../domain/models');
-const { Op } = require('sequelize');
+const { Op, fn, col } = require('sequelize');
 
 class AssignmentRepository {
     async findById(id) {
@@ -26,12 +26,15 @@ class AssignmentRepository {
         if (!Array.isArray(cageIds) || cageIds.length === 0) return new Map();
         const rows = await Assignment.findAll({
             where: { cageId: { [Op.in]: cageIds }, status: 'asignado' },
-            attributes: ['cageId']
+            attributes: ['cageId', [fn('COUNT', col('id')), 'count']],
+            group: ['cageId'],
+            raw: true
         });
         const counts = new Map();
         for (const r of rows) {
             const cid = Number(r.cageId);
-            counts.set(cid, (counts.get(cid) || 0) + 1);
+            const rowCount = r.count !== undefined ? Number(r.count) : 1;
+            counts.set(cid, (counts.get(cid) || 0) + rowCount);
         }
         return counts;
     }

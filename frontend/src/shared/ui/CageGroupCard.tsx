@@ -12,6 +12,7 @@ interface CageGroupCardProps {
   children?: ReactNode;
   footer?: ReactNode;
   headerBadge?: ReactNode;
+  headerAction?: ReactNode;
 }
 
 export function CageGroupCard({
@@ -21,7 +22,8 @@ export function CageGroupCard({
   onCageClick,
   children,
   footer,
-  headerBadge
+  headerBadge,
+  headerAction
 }: Readonly<CageGroupCardProps>) {
   const isSelectable = !!onCageClick;
   const [expanded, setExpanded] = useState(false);
@@ -59,6 +61,11 @@ export function CageGroupCard({
             {cageType}
           </span>
           {headerBadge}
+          {headerAction && (
+            <div className="pointer-events-auto relative z-20">
+              {headerAction}
+            </div>
+          )}
         </div>
       </div>
 

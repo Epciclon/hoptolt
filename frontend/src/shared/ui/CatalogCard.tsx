@@ -69,7 +69,7 @@ export function CatalogCard({
             alt={imageAlt}
             fill
             unoptimized
-            priority={true}
+            loading="lazy"
             className="object-cover transition-transform duration-300 group-hover:scale-105"
             sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
           />

@@ -65,6 +65,10 @@ describe('MortalityService', () => {
     it('throws when kit mortality without valid numberOfKits', async () => {
       await expect(mortalityService.registerMortality({ rabbitId: 1, cause: 'test', deathDate: '2024-06-01', isKits: true, numberOfKits: 0 }, 1, 'p1')).rejects.toMatchObject({ statusCode: 400 });
     });
+
+    it('throws when kit mortality exceeds max 25', async () => {
+      await expect(mortalityService.registerMortality({ rabbitId: 1, cause: 'test', deathDate: '2024-06-01', isKits: true, numberOfKits: 30 }, 1, 'p1')).rejects.toMatchObject({ statusCode: 400 });
+    });
   });
 
   describe('getMortalities', () => {

@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Dialog } from '@/shared/ui/Dialog';
-import { Button, Alert, Input, DropdownPortal } from '@/shared/ui';
-import { Sprout, Sparkles, ShieldCheck, Pencil, ShieldAlert, Layers, Trash2 } from 'lucide-react';
+import { Button, Input, DropdownPortal } from '@/shared/ui';
+import { Sprout, Sparkles, ShieldCheck, Pencil, ShieldAlert, Layers, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { assignmentService } from '@/modules/assignments/services/assignment.service';
 import { farmMemberService } from '../services/farmMember.service';
@@ -25,21 +25,6 @@ interface ModulePermissions {
   };
 }
 
-const ALL_PERMISSIONS = [
-  'Alimentación',
-  'Vacunación',
-  'Desparasitación',
-  'Limpieza',
-  'Mortalidad',
-  'Reproducción y Parto',
-  'Reportes',
-  'Jaulas',
-  'Razas',
-  'Conejos',
-  'Asignar',
-  'Genealogía'
-];
-
 type PresetKey =
   | 'crianza'
   | 'crianza_avanzada'
@@ -51,8 +36,7 @@ type PresetKey =
 interface PresetDefinition {
   key: PresetKey;
   name: string;
-  badge: string;
-  description: string;
+  items: string[];
   icon: any;
   permissions: ModulePermissions;
 }
@@ -61,8 +45,7 @@ const PRESET_TEMPLATES: Record<PresetKey, PresetDefinition> = {
   crianza: {
     key: 'crianza',
     name: 'Crianza',
-    badge: '6 módulos',
-    description: 'Operaciones diarias de campo sin edición ni eliminación',
+    items: ['Alimentación', 'Vacunación', 'Desparasitación', 'Limpieza', 'Mortalidad', 'Reproducción'],
     icon: Sprout,
     permissions: {
       alimentacion: { canCreate: true, canRead: true, canUpdate: false, canDelete: false },
@@ -76,8 +59,7 @@ const PRESET_TEMPLATES: Record<PresetKey, PresetDefinition> = {
   crianza_avanzada: {
     key: 'crianza_avanzada',
     name: 'Crianza Avanzada',
-    badge: '2 módulos',
-    description: 'Edición en reproducción y acceso a reportes',
+    items: ['Reproducción editable', 'Reportes'],
     icon: Sparkles,
     permissions: {
       reproduccionyparto: { canCreate: true, canRead: true, canUpdate: true, canDelete: false },
@@ -87,8 +69,7 @@ const PRESET_TEMPLATES: Record<PresetKey, PresetDefinition> = {
   gestion_control: {
     key: 'gestion_control',
     name: 'Gestión y Control',
-    badge: '6 módulos',
-    description: 'Módulos maestros y reportes sin edición ni eliminación',
+    items: ['Jaulas', 'Razas', 'Conejos', 'Asignar', 'Genealogía', 'Reportes'],
     icon: ShieldCheck,
     permissions: {
       reportes: { canCreate: true, canRead: true, canUpdate: false, canDelete: false },
@@ -102,8 +83,7 @@ const PRESET_TEMPLATES: Record<PresetKey, PresetDefinition> = {
   edicion_registros: {
     key: 'edicion_registros',
     name: 'Edición de Registros',
-    badge: '5 módulos',
-    description: 'Permite editar jaulas, razas, conejos, genealogía y reproducción',
+    items: ['Editar: Jaulas', 'Razas', 'Conejos', 'Genealogía', 'Reproducción'],
     icon: Pencil,
     permissions: {
       jaulas: { canCreate: true, canRead: true, canUpdate: true, canDelete: false },
@@ -116,8 +96,7 @@ const PRESET_TEMPLATES: Record<PresetKey, PresetDefinition> = {
   eliminacion_registros: {
     key: 'eliminacion_registros',
     name: 'Eliminación de Registros',
-    badge: '5 módulos',
-    description: 'Permite eliminar o desasignar en jaulas, razas, conejos, asignación y reproducción',
+    items: ['Eliminar: Jaulas', 'Razas', 'Conejos', 'Asignar', 'Reproducción'],
     icon: ShieldAlert,
     permissions: {
       jaulas: { canCreate: true, canRead: true, canUpdate: false, canDelete: true },
@@ -130,8 +109,7 @@ const PRESET_TEMPLATES: Record<PresetKey, PresetDefinition> = {
   acceso_total: {
     key: 'acceso_total',
     name: 'Acceso Total',
-    badge: '12 módulos',
-    description: 'Todos los módulos con creación, consulta y edición sin eliminación',
+    items: ['Todos los módulos', 'Crear, ver y editar', 'Sin eliminar'],
     icon: Layers,
     permissions: {
       alimentacion: { canCreate: true, canRead: true, canUpdate: false, canDelete: false },
@@ -441,19 +419,6 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
     setSelectedCages(selectedCages.filter(id => id !== cageId));
   };
 
-  const handleRemovePermission = (moduleName: string) => {
-    const newPermissions = { ...permissions };
-    delete newPermissions[moduleName];
-    setPermissions(newPermissions);
-
-    setSelectedPresets((prev) =>
-      prev.filter((key) => {
-        const templatePerms = PRESET_TEMPLATES[key].permissions;
-        return !templatePerms[moduleName];
-      })
-    );
-  };
-
   const handleClearAllPermissions = () => {
     setPermissions({});
     setSelectedPresets([]);
@@ -485,17 +450,26 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
       title={`Editar Trabajador: ${worker?.profile?.fullName}`}
       size="xl"
     >
-      <div className="space-y-6">
-        <Alert
-          variant="neutral"
-          message="Configura los permisos y jaulas asignadas para este trabajador"
-        />
-
+      <div className="space-y-5">
         <div>
-          <h3 className="font-semibold text-main mb-3">Jaulas Asignadas</h3>
-          <p className="text-sm text-muted mb-3">
-            El trabajador solo podrá ver y gestionar las jaulas que le asigne y estará a cargo de ellas.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 className="font-semibold text-main">Jaulas Asignadas</h3>
+            {occupiedCages.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (selectedCages.length === occupiedCages.length) {
+                    setSelectedCages([]);
+                  } else {
+                    setSelectedCages(occupiedCages.map(c => c.id));
+                  }
+                }}
+                className="text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline cursor-pointer"
+              >
+                {selectedCages.length === occupiedCages.length ? 'Quitar todas' : 'Seleccionar todas'}
+              </button>
+            )}
+          </div>
           <div className="relative" ref={cageDropdownRef}>
             <Input
               placeholder="Busca por número o tipo de jaula"
@@ -559,152 +533,91 @@ export function EditWorkerModal({ open, onClose, worker, onSave }: Readonly<Edit
         </div>
 
         <div>
-          <h3 className="font-semibold text-main mb-3">Permisos del Trabajador</h3>
-          <p className="text-sm text-muted mb-3">
-            Selecciona uno o varios perfiles para asignar permisos por módulo y excluye los que no necesite con la X.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 className="font-semibold text-main">Perfiles de Permisos</h3>
+            {selectedPresets.length > 0 && (
+              <button
+                type="button"
+                onClick={handleClearAllPermissions}
+                className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+              >
+                Quitar selección
+              </button>
+            )}
+          </div>
 
-          <div className="mb-5">
-            <div className="mb-2.5">
-              <span className="text-xs font-semibold text-muted uppercase tracking-wider">
-                Perfiles de Asignación Rápida
-              </span>
-            </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            {(Object.keys(PRESET_TEMPLATES) as PresetKey[]).map((key) => {
+              const preset = PRESET_TEMPLATES[key];
+              const Icon = preset.icon;
+              const isSelected = selectedPresets.includes(key);
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {(Object.keys(PRESET_TEMPLATES) as PresetKey[]).map((key) => {
-                const preset = PRESET_TEMPLATES[key];
-                const Icon = preset.icon;
-                const isSelected = selectedPresets.includes(key);
-
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => handleTogglePreset(key)}
-                    className={cn(
-                      'group relative p-3 rounded-xl border text-left transition-all duration-200 outline-none cursor-pointer flex flex-col justify-between min-h-[102px]',
-                      isSelected
-                        ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30 dark:border-emerald-500/80 shadow-sm ring-1 ring-emerald-500/50'
-                        : 'border-default bg-card hover:bg-theme-surface hover:border-strong dark:hover:border-slate-700'
-                    )}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <div
-                          className={cn(
-                            'w-7 h-7 rounded-lg flex items-center justify-center transition-colors',
-                            isSelected
-                              ? 'bg-emerald-500 text-white dark:bg-emerald-600'
-                              : 'bg-theme-surface text-muted group-hover:text-main dark:bg-slate-800'
-                          )}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </div>
-
-                        <span
-                          className={cn(
-                            'text-xs font-semibold px-2 py-0.5 rounded-full transition-colors',
-                            isSelected
-                              ? 'bg-emerald-200/80 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
-                              : 'bg-theme-surface text-muted dark:bg-slate-800 dark:text-slate-400'
-                          )}
-                        >
-                          {preset.badge}
-                        </span>
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handleTogglePreset(key)}
+                  aria-pressed={isSelected}
+                  className={cn(
+                    'group relative p-3.5 rounded-xl border text-left transition-all duration-200 outline-none cursor-pointer flex flex-col gap-2.5',
+                    isSelected
+                      ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30 dark:border-emerald-500/80 shadow-sm ring-1 ring-emerald-500/40'
+                      : 'border-default bg-card hover:bg-theme-surface hover:border-strong dark:hover:border-slate-700'
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={cn(
+                          'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors',
+                          isSelected
+                            ? 'bg-emerald-500 text-white dark:bg-emerald-600'
+                            : 'bg-theme-surface text-muted group-hover:text-main dark:bg-slate-800'
+                        )}
+                      >
+                        <Icon className="w-4 h-4" />
                       </div>
-
                       <h4
                         className={cn(
-                          'text-sm font-semibold leading-snug transition-colors',
+                          'text-sm font-semibold leading-snug truncate',
                           isSelected ? 'text-emerald-900 dark:text-emerald-200' : 'text-main'
                         )}
                       >
                         {preset.name}
                       </h4>
-
-                      <p
-                        className={cn(
-                          'text-xs mt-1 leading-relaxed transition-colors',
-                          isSelected
-                            ? 'text-emerald-700 dark:text-emerald-300/80'
-                            : 'text-muted'
-                        )}
-                      >
-                        {preset.description}
-                      </p>
                     </div>
 
-                    <div className="mt-3 pt-2 border-t border-dashed border-default/70 flex items-center justify-between text-xs">
-                      <span
-                        className={cn(
-                          'font-medium transition-colors',
-                          isSelected
-                            ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
-                            : 'text-muted group-hover:text-main'
-                        )}
-                      >
-                        {isSelected ? 'Clic para quitar' : 'Clic para aplicar'}
-                      </span>
-                      {isSelected && (
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <div
+                      className={cn(
+                        'w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors',
+                        isSelected
+                          ? 'bg-emerald-500 border-emerald-500 text-white'
+                          : 'border-strong bg-transparent'
                       )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {Object.keys(permissions).length > 0 && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between px-0.5 pb-1 border-b border-default">
-                <span className="text-xs font-semibold text-muted uppercase tracking-wider">
-                  Permisos asignados: {Object.keys(permissions).length}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleClearAllPermissions}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:underline cursor-pointer transition-colors"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Quitar todos los permisos</span>
-                </button>
-              </div>
-              {Object.keys(permissions).reverse().map(moduleName => {
-                const permissionName = ALL_PERMISSIONS.find((p: string) =>
-                  normalizeModuleName(p) === moduleName
-                );
-                if (!permissionName) return null;
-
-                const perm = permissions[moduleName];
-                const actions = [];
-                if (perm.canCreate) actions.push('Crear');
-                if (perm.canRead) actions.push('Consultar');
-                if (perm.canUpdate) actions.push('Editar');
-                if (perm.canDelete) actions.push('Eliminar');
-
-                return (
-                  <div key={moduleName} className="border border-default rounded-lg overflow-hidden flex items-center justify-between p-3 bg-theme-surface">
-                    <div className="flex-1 text-left">
-                      <span className="font-medium text-main">{permissionName}</span>
-                      <div className="text-sm text-muted mt-1">
-                        Acciones: {actions.length > 0 ? actions.join(', ') : 'Ninguna'}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleRemovePermission(moduleName)}
-                      className="text-muted hover:text-red-600 font-bold text-lg p-1 transition-colors cursor-pointer"
-                      title="Quitar permiso"
                     >
-                      ×
-                    </button>
+                      {isSelected && <Check className="w-3 h-3" />}
+                    </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {preset.items.map((item) => (
+                      <span
+                        key={item}
+                        className={cn(
+                          'text-[11px] font-medium px-2 py-0.5 rounded-md border',
+                          isSelected
+                            ? 'bg-emerald-100/80 border-emerald-300/70 text-emerald-900 dark:bg-emerald-900/40 dark:border-emerald-700/60 dark:text-emerald-200'
+                            : 'bg-theme-surface border-default text-muted dark:bg-slate-800/80'
+                        )}
+                      >
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="flex justify-end gap-2 pt-4 border-t border-strong">

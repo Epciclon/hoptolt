@@ -215,20 +215,33 @@ export function Sidebar({ collapsed, onToggle }: Readonly<SidebarProps>) {
                   {item.children.map((child) => {
                     const ChildIcon = childIcons[child.name];
                     const active = isActive(child.href);
+                    const isFirstCatalog = child.name === 'Jaulas';
+                    const isFirstOperation = child.name === 'Alimentación';
                     return (
-                      <Link
-                        key={child.name}
-                        href={child.href}
-                        className={cn(
-                          'flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all',
-                          active
-                            ? 'bg-primary-500 text-white shadow-sm font-semibold hover:bg-primary-600'
-                            : 'text-slate-300 hover:bg-card/10 hover:text-white',
+                      <div key={child.name}>
+                        {isFirstCatalog && (
+                          <p className="px-2.5 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            Estructura
+                          </p>
                         )}
-                      >
-                        {ChildIcon && <ChildIcon size={15} className="shrink-0" />}
-                        {child.name}
-                      </Link>
+                        {isFirstOperation && (
+                          <p className="px-2.5 pt-2 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            Operación diaria
+                          </p>
+                        )}
+                        <Link
+                          href={child.href}
+                          className={cn(
+                            'flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all',
+                            active
+                              ? 'bg-primary-500 text-white shadow-sm font-semibold hover:bg-primary-600'
+                              : 'text-slate-300 hover:bg-card/10 hover:text-white',
+                          )}
+                        >
+                          {ChildIcon && <ChildIcon size={15} className="shrink-0" />}
+                          {child.name}
+                        </Link>
+                      </div>
                     );
                   })}
                 </div>

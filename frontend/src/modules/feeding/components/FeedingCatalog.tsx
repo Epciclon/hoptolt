@@ -424,7 +424,17 @@ export function FeedingCatalog({ onSuccess }: Readonly<FeedingCatalogProps>) {
         />
       </div>
 
-      <div className="flex justify-end mb-2">
+      <div className="flex flex-wrap justify-end gap-2 mb-2">
+        {pendingCagesThisShift.length > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setSelectedCageNumbers(pendingCagesThisShift.map(c => c.cageNumber))}
+          >
+            Seleccionar pendientes ({pendingCagesThisShift.length})
+          </Button>
+        )}
         <Button
           type="button"
           variant={selectedCageNumbers.length === cageGroups.length && cageGroups.length > 0 ? 'success' : 'secondary'}

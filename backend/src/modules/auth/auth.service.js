@@ -1,6 +1,6 @@
 const { Op } = require('sequelize');
 const sequelize = require('../../infrastructure/database/connection');
-const { Cage, Rabbit, Race, Assignment, Galpon, Genealogy, Feeding, Vaccination, Deworming, Growth, Cleaning, Mortality, Reproduction, Profile, FarmMember, WorkerPermission, WorkerCage, Invitation, Notification, AuditLog } = require('../../domain/models');
+const { Cage, Rabbit, Race, Assignment, Galpon, Genealogy, Feeding, Vaccination, Deworming, Growth, Cleaning, Mortality, Reproduction, Profile, FarmMember, WorkerPermission, WorkerCage, Invitation, Notification, AuditLog, Incident } = require('../../domain/models');
 const { supabase, clearCache } = require('../../common/middlewares/auth.middleware');
 const authRepository = require('./auth.repository');
 const AppError = require('../../errors/AppError');
@@ -72,7 +72,36 @@ class AuthService {
         if (message.includes('rate limit') || message.includes('too many requests')) {
             return new AppError('Has superado el límite de intentos. Por favor espera unos momentos antes de volver a intentarlo.', 429);
         }
+        if (
+            message.includes('fetch failed') ||
+            message.includes('network') ||
+            message.includes('timeout') ||
+            message.includes('econnrefused') ||
+            message.includes('enotfound')
+        ) {
+            return new AppError('El servicio de autenticación no responde en este momento. Intenta nuevamente en unos segundos.', 503);
+        }
         return new AppError(this._withAttemptInfo('Credenciales incorrectas. Verifica tu usuario y contraseña.', rateLimitInfo), 401);
+    }
+
+    async _ensureProfileExists(authUser, fallbackEmail) {
+        if (!authUser?.id) return;
+        try {
+            const existing = await authRepository.findById(authUser.id);
+            if (existing) return;
+            const resolvedEmail = (authUser.email || fallbackEmail).toLowerCase();
+            const metadata = authUser.user_metadata || {};
+            const rawUsername = metadata.username || resolvedEmail.split('@')[0];
+            await authRepository.upsert({
+                id: authUser.id,
+                email: resolvedEmail,
+                fullName: (metadata.fullName || '').trim(),
+                username: String(rawUsername).toLowerCase().trim()
+            });
+            clearCache(authUser.id);
+        } catch (syncError) {
+            console.error('Error ensuring profile exists on login:', syncError?.message || syncError);
+        }
     }
 
     async login(identifier, password, rateLimitInfo = null) {
@@ -106,6 +135,8 @@ class AuthService {
         if (!data?.session?.access_token || !data?.session?.refresh_token) {
             throw new AppError('No se pudo iniciar sesión.', 401);
         }
+
+        await this._ensureProfileExists(data.user, email);
 
         return {
             session: {
@@ -194,6 +225,7 @@ class AuthService {
                 }),
                 Rabbit.findAll({
                     where: { galponId: { [Op.in]: ownedGalponIds } },
+                    paranoid: false,
                     transaction: t
                 })
             ]);
@@ -201,79 +233,32 @@ class AuthService {
             ownedRabbitIds = rabbits.map(r => r.id);
         }
 
-        if (ownedCageIds.length > 0) {
-            await Feeding.destroy({ where: { cageId: { [Op.in]: ownedCageIds } }, transaction: t });
-        }
-        if (ownedRabbitIds.length > 0) {
-            await Vaccination.destroy({ where: { rabbitId: { [Op.in]: ownedRabbitIds } }, transaction: t });
-            await Deworming.destroy({ where: { rabbitId: { [Op.in]: ownedRabbitIds } }, transaction: t });
-            await Growth.destroy({ where: { rabbitId: { [Op.in]: ownedRabbitIds } }, transaction: t });
-        }
+        const profileClearWhere = ownedGalponIds.length > 0
+            ? { [Op.or]: [{ id: profileId }, { activeGalponId: { [Op.in]: ownedGalponIds } }] }
+            : { id: profileId };
+        await Profile.update({ activeGalponId: null }, { where: profileClearWhere, transaction: t });
 
-        await Mortality.destroy({
+        await Incident.update({ reviewedBy: null }, { where: { reviewedBy: profileId }, transaction: t });
+        await Incident.destroy({
             where: {
                 [Op.or]: [
                     { profileId },
+                    ownedGalponIds.length > 0 ? { galponId: { [Op.in]: ownedGalponIds } } : null,
+                    ownedCageIds.length > 0 ? { cageId: { [Op.in]: ownedCageIds } } : null,
                     ownedRabbitIds.length > 0 ? { rabbitId: { [Op.in]: ownedRabbitIds } } : null
                 ].filter(Boolean)
             },
             transaction: t
         });
 
-        await Cleaning.destroy({
-            where: {
-                [Op.or]: [
-                    { profileId },
-                    ownedCageIds.length > 0 ? { cageId: { [Op.in]: ownedCageIds } } : null
-                ].filter(Boolean)
-            },
-            transaction: t
-        });
+        await this._destroyOwnedOperationalRecords(profileId, ownedGalponIds, ownedCageIds, ownedRabbitIds, t);
+        await this._nullifyForeignProfileReferences(profileId, t);
 
         if (ownedRabbitIds.length > 0) {
-            await Genealogy.destroy({
-                where: {
-                    [Op.or]: [
-                        { rabbitId: { [Op.in]: ownedRabbitIds } },
-                        { fatherId: { [Op.in]: ownedRabbitIds } },
-                        { motherId: { [Op.in]: ownedRabbitIds } }
-                    ]
-                },
-                transaction: t
-            });
-            await Reproduction.destroy({
-                where: {
-                    [Op.or]: [
-                        { femaleId: { [Op.in]: ownedRabbitIds } },
-                        { maleId: { [Op.in]: ownedRabbitIds } }
-                    ]
-                },
-                transaction: t
-            });
-            await Assignment.destroy({
-                where: {
-                    [Op.or]: [
-                        { rabbitId: { [Op.in]: ownedRabbitIds } }
-                    ]
-                },
-                transaction: t
-            });
+            await Rabbit.destroy({ where: { id: { [Op.in]: ownedRabbitIds } }, force: true, transaction: t });
         }
         if (ownedCageIds.length > 0) {
-            await Assignment.destroy({
-                where: {
-                    [Op.or]: [
-                        { cageId: { [Op.in]: ownedCageIds } }
-                    ]
-                },
-                transaction: t
-            });
-        }
-
-        if (ownedRabbitIds.length > 0) {
-            await Rabbit.destroy({ where: { id: { [Op.in]: ownedRabbitIds } }, transaction: t });
-        }
-        if (ownedCageIds.length > 0) {
+            await WorkerCage.destroy({ where: { cageId: { [Op.in]: ownedCageIds } }, transaction: t });
             await Cage.destroy({ where: { id: { [Op.in]: ownedCageIds } }, transaction: t });
         }
 
@@ -319,6 +304,107 @@ class AuthService {
         if (ownedGalponIds.length > 0) {
             await Galpon.destroy({ where: { id: { [Op.in]: ownedGalponIds } }, transaction: t });
         }
+    }
+
+    async _destroyOwnedOperationalRecords(profileId, ownedGalponIds, ownedCageIds, ownedRabbitIds, t) {
+        if (ownedCageIds.length > 0 || ownedGalponIds.length > 0) {
+            await Feeding.destroy({
+                where: {
+                    [Op.or]: [
+                        ownedCageIds.length > 0 ? { cageId: { [Op.in]: ownedCageIds } } : null,
+                        ownedGalponIds.length > 0 ? { galponId: { [Op.in]: ownedGalponIds } } : null
+                    ].filter(Boolean)
+                },
+                transaction: t
+            });
+        }
+        if (ownedRabbitIds.length > 0 || ownedGalponIds.length > 0) {
+            const rabbitOrGalpon = [
+                ownedRabbitIds.length > 0 ? { rabbitId: { [Op.in]: ownedRabbitIds } } : null,
+                ownedGalponIds.length > 0 ? { galponId: { [Op.in]: ownedGalponIds } } : null
+            ].filter(Boolean);
+            await Vaccination.destroy({ where: { [Op.or]: rabbitOrGalpon }, transaction: t });
+            await Deworming.destroy({ where: { [Op.or]: rabbitOrGalpon }, transaction: t });
+            await Growth.destroy({ where: { [Op.or]: rabbitOrGalpon }, transaction: t });
+        }
+
+        await Mortality.destroy({
+            where: {
+                [Op.or]: [
+                    { profileId },
+                    ownedRabbitIds.length > 0 ? { rabbitId: { [Op.in]: ownedRabbitIds } } : null,
+                    ownedGalponIds.length > 0 ? { galponId: { [Op.in]: ownedGalponIds } } : null
+                ].filter(Boolean)
+            },
+            transaction: t
+        });
+
+        await Cleaning.destroy({
+            where: {
+                [Op.or]: [
+                    { profileId },
+                    ownedCageIds.length > 0 ? { cageId: { [Op.in]: ownedCageIds } } : null,
+                    ownedGalponIds.length > 0 ? { galponId: { [Op.in]: ownedGalponIds } } : null
+                ].filter(Boolean)
+            },
+            transaction: t
+        });
+
+        if (ownedRabbitIds.length > 0 || ownedGalponIds.length > 0) {
+            await Genealogy.destroy({
+                where: {
+                    [Op.or]: [
+                        ownedRabbitIds.length > 0 ? { rabbitId: { [Op.in]: ownedRabbitIds } } : null,
+                        ownedRabbitIds.length > 0 ? { fatherId: { [Op.in]: ownedRabbitIds } } : null,
+                        ownedRabbitIds.length > 0 ? { motherId: { [Op.in]: ownedRabbitIds } } : null,
+                        ownedGalponIds.length > 0 ? { galponId: { [Op.in]: ownedGalponIds } } : null
+                    ].filter(Boolean)
+                },
+                transaction: t
+            });
+            await Reproduction.destroy({
+                where: {
+                    [Op.or]: [
+                        ownedRabbitIds.length > 0 ? { femaleId: { [Op.in]: ownedRabbitIds } } : null,
+                        ownedRabbitIds.length > 0 ? { maleId: { [Op.in]: ownedRabbitIds } } : null,
+                        ownedGalponIds.length > 0 ? { galponId: { [Op.in]: ownedGalponIds } } : null
+                    ].filter(Boolean)
+                },
+                transaction: t
+            });
+        }
+
+        if (ownedRabbitIds.length > 0 || ownedCageIds.length > 0 || ownedGalponIds.length > 0) {
+            await Assignment.destroy({
+                where: {
+                    [Op.or]: [
+                        ownedRabbitIds.length > 0 ? { rabbitId: { [Op.in]: ownedRabbitIds } } : null,
+                        ownedCageIds.length > 0 ? { cageId: { [Op.in]: ownedCageIds } } : null,
+                        ownedGalponIds.length > 0 ? { galponId: { [Op.in]: ownedGalponIds } } : null
+                    ].filter(Boolean)
+                },
+                transaction: t
+            });
+        }
+    }
+
+    async _nullifyForeignProfileReferences(profileId, t) {
+        const safeUpdate = (model, options = {}) => {
+            if (typeof model?.update === 'function') {
+                return model.update({ profileId: null }, { where: { profileId }, transaction: t, ...options });
+            }
+            return Promise.resolve();
+        };
+        await Promise.all([
+            safeUpdate(Feeding),
+            safeUpdate(Vaccination),
+            safeUpdate(Deworming),
+            safeUpdate(Growth),
+            safeUpdate(Genealogy),
+            safeUpdate(Reproduction),
+            safeUpdate(Cage),
+            safeUpdate(Rabbit, { paranoid: false })
+        ]);
     }
 }
 

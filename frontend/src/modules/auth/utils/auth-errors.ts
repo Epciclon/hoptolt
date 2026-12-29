@@ -37,12 +37,24 @@ const ERROR_PATTERNS: ErrorPattern[] = [
     message: 'La sesión de recuperación ha expirado o no es válida. Solicita un nuevo enlace.',
   },
   {
-    regex: /invalid login credentials/i,
+    regex: /invalid login credentials|invalid_credentials/i,
     message: 'Credenciales incorrectas. Verifica tu usuario y contraseña.',
   },
   {
-    regex: /email not confirmed/i,
+    regex: /email not confirmed|email_not_confirmed/i,
     message: 'Tu cuenta aún no ha sido confirmada. Revisa tu correo electrónico para verificarla.',
+  },
+  {
+    regex: /signup_disabled/i,
+    message: 'El registro de nuevas cuentas está deshabilitado temporalmente.',
+  },
+  {
+    regex: /user_banned/i,
+    message: 'Esta cuenta se encuentra suspendida. Contacta al administrador.',
+  },
+  {
+    regex: /unexpected_failure/i,
+    message: 'El servicio de autenticación presentó un problema temporal. Intenta nuevamente.',
   },
   {
     regex: /user already registered/i,
@@ -53,12 +65,16 @@ const ERROR_PATTERNS: ErrorPattern[] = [
     message: 'No se encontró ninguna cuenta asociada a este correo o usuario.',
   },
   {
-    regex: /unable to validate email|invalid email/i,
+    regex: /unable to validate email|invalid email|email_address_invalid/i,
     message: 'El formato del correo electrónico no es válido.',
   },
   {
-    regex: /network request failed|failed to fetch/i,
+    regex: /network request failed|failed to fetch|err_network/i,
     message: 'Error de conexión. Verifica tu conexión a internet e inténtalo nuevamente.',
+  },
+  {
+    regex: /timeout|econnaborted/i,
+    message: 'El servidor tardó demasiado en responder. Espera unos segundos e intenta nuevamente.',
   },
 ];
 
@@ -80,11 +96,12 @@ export function translateAuthError(error: unknown): string {
 
   try {
     rawMessage = decodeURIComponent(rawMessage.replace(/\+/g, ' '));
-  } catch (_error) {
-    // Si falla decodeURIComponent, continuar con rawMessage
+  } catch {
+    rawMessage = extractRawMessage(error);
   }
 
   const clean = rawMessage.trim();
+  if (!clean) return 'Ocurrió un error inesperado. Intenta nuevamente.';
 
   const secondsMatch = /after (\d+) seconds?/i.exec(clean);
   if (secondsMatch) {

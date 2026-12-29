@@ -125,19 +125,23 @@ class RabbitService {
         return rabbit;
     }
 
-    async getRabbit(id, profileId) {
+    async getRabbit(id, profileId, options = {}) {
         const rabbit = await rabbitRepository.findById(id);
         if (!rabbit) throw new AppError('Conejo no encontrado.', 404);
 
-        await this._assertGalponAccess(rabbit.galponId, profileId);
+        if (!options.skipAccessCheck) {
+            await this._assertGalponAccess(rabbit.galponId, profileId);
+        }
 
         return rabbit;
     }
 
-    async getAllRabbits(galponId, profileId, filters = {}, page = 1, limit = 12) {
+    async getAllRabbits(galponId, profileId, filters = {}, page = 1, limit = 12, serviceOptions = {}) {
         if (!galponId) return createPaginatedResponse([], page, limit, 0);
 
-        await this._assertGalponAccess(galponId, profileId);
+        if (!serviceOptions.skipAccessCheck) {
+            await this._assertGalponAccess(galponId, profileId);
+        }
 
         const { limit: limitValue, offset, page: pageValue } = getPaginationParams(page, limit);
 
@@ -161,18 +165,12 @@ class RabbitService {
             order: [['createdAt', 'DESC']]
         };
 
-        const reproductionRepo = require('../reproduction/reproduction.repository');
-        const [rawRabbits, lactatingIds, total] = await Promise.all([
+        const [rawRabbits, total] = await Promise.all([
             rabbitRepository.findByGalpon(galponId, options),
-            reproductionRepo.findLactatingFemaleIds(galponId),
             rabbitRepository.countByGalpon(galponId, { where })
         ]);
 
-        const rabbits = rawRabbits.map(rabbit => {
-            const rabbitData = rabbit.toJSON();
-            rabbitData.isLactating = lactatingIds.has(rabbit.id);
-            return rabbitData;
-        });
+        const rabbits = rawRabbits.map(rabbit => (typeof rabbit.toJSON === 'function' ? rabbit.toJSON() : rabbit));
 
         return createPaginatedResponse(rabbits, pageValue, limitValue, total);
     }

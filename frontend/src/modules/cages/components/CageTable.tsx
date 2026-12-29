@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
-import { Table, Badge, Button, ConfirmDialog, LoadingMessage } from '@/shared/ui';
+import { Table, Badge, Button, ConfirmDialog, TableRowsSkeleton } from '@/shared/ui';
 import { FilterBar } from '@/shared/ui/FilterBar';
 import { Pagination } from '@/shared/ui/Pagination';
 import type { Column } from '@/shared/ui/Table';
@@ -129,8 +129,6 @@ export function CageTable({ onEdit }: Readonly<CageTableProps>) {
     },
   ];
 
-  if (loading) return <LoadingMessage message="Cargando jaulas..." />;
-
   return (
     <div className="flex flex-col gap-2">
       <FilterBar
@@ -161,18 +159,24 @@ export function CageTable({ onEdit }: Readonly<CageTableProps>) {
         ]}
       />
 
-      <Table
-        columns={columns}
-        data={cages}
-        emptyMessage="No hay jaulas registradas."
-        rowKey={(row) => row.id}
-      />
+      {loading ? (
+        <TableRowsSkeleton rows={6} cols={5} />
+      ) : (
+        <>
+          <Table
+            columns={columns}
+            data={cages}
+            emptyMessage="No hay jaulas registradas."
+            rowKey={(row) => row.id}
+          />
 
-      <Pagination
-        currentPage={pagination.page}
-        totalPages={pagination.totalPages}
-        onPageChange={setPage}
-      />
+          <Pagination
+            currentPage={pagination.page}
+            totalPages={pagination.totalPages}
+            onPageChange={setPage}
+          />
+        </>
+      )}
 
       <ConfirmDialog
         open={!!deleteTarget}

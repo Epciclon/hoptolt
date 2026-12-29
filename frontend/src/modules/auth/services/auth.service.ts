@@ -54,20 +54,6 @@ export const authService = {
     }
 
     if (!data.session) throw new Error('No se pudo iniciar sesión.');
-
-    const authUser = data.user || loginData.user;
-    if (authUser?.id && authUser?.email) {
-      try {
-        await api.post('/auth/sync-profile', {
-          id: authUser.id,
-          email: authUser.email,
-          fullName: authUser.user_metadata?.fullName || '',
-          username: authUser.user_metadata?.username || authUser.email.split('@')[0],
-        });
-      } catch (syncError: unknown) {
-        console.warn('Sincronización de perfil no requerida (posiblemente creada por trigger):', syncError instanceof Error ? syncError.message : String(syncError));
-      }
-    }
   },
 
   async logout(): Promise<void> {

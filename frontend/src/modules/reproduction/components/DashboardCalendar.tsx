@@ -540,7 +540,13 @@ export function DashboardCalendar() {
             </div>
           )}
         </div>
-        <div className="mt-4 flex justify-end pt-3 border-t border-default">
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-default">
+          <a
+            href="/dashboard/reproduction"
+            className="inline-flex items-center justify-center px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-primary-500 hover:bg-primary-600 text-white transition-colors"
+          >
+            Ir a Reproducción
+          </a>
           <Button variant="outline" onClick={() => { setSelectedDate(null); setSearchTerm(''); }}>
             Cerrar
           </Button>

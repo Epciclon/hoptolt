@@ -2,7 +2,7 @@
 
 import { useRaces } from '../hooks/useRaces';
 import type { Race } from '../types/race.types';
-import { Button, ConfirmDialog, Dialog, LoadingMessage, CatalogCard } from '@/shared/ui';
+import { Button, ConfirmDialog, Dialog, CatalogCard, CatalogGridSkeleton } from '@/shared/ui';
 import { FilterBar } from '@/shared/ui/FilterBar';
 import { Pagination } from '@/shared/ui/Pagination';
 import { useState } from 'react';
@@ -65,7 +65,7 @@ export function RaceCatalog({ onSuccess }: Readonly<RaceCatalogProps>) {
       />
 
       {loading && (
-        <LoadingMessage message="Cargando razas..." />
+        <CatalogGridSkeleton count={6} />
       )}
       {!loading && races.length === 0 && (
         <p className="text-sm text-muted">No hay razas registradas.</p>

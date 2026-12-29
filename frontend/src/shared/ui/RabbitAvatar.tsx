@@ -116,6 +116,8 @@ export const RabbitAvatar: React.FC<RabbitAvatarProps> = ({
           <img
             src={imageUrl}
             alt={alt}
+            loading="lazy"
+            decoding="async"
             className="w-full h-full object-cover rounded-[inherit] transition-transform duration-300 group-hover/avatar:scale-110"
             onError={() => setHasError(true)}
           />
@@ -133,6 +135,8 @@ export const RabbitAvatar: React.FC<RabbitAvatarProps> = ({
       <img
         src={imageUrl}
         alt={alt}
+        loading="lazy"
+        decoding="async"
         style={dimensionStyle}
         className={`object-cover ${baseClasses}`}
         onError={() => setHasError(true)}

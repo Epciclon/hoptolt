@@ -10,6 +10,8 @@ import { authService } from '@/modules/auth/services/auth.service';
 import { useAuthContext } from '@/modules/auth/contexts/AuthContext';
 import { AuthLayout } from '@/modules/auth/components/AuthLayout';
 import { useToast } from '@/shared/contexts/ToastContext';
+import { translateAuthError } from '@/modules/auth/utils/auth-errors';
+import { AlertCircle } from 'lucide-react';
 import { APP_VERSION, APP_COPYRIGHT } from '@/lib/constants';
 
 const schema = z.object({
@@ -25,6 +27,7 @@ export default function LoginPage() {
   const { showToast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && user && !isLoggingIn) {
@@ -34,19 +37,29 @@ export default function LoginPage() {
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
   });
 
   const isBusy = isSubmitting || isLoggingIn;
 
   const onSubmit = async (values: FormValues) => {
     if (isBusy) return;
+    setLoginError(null);
     try {
       setIsLoggingIn(true);
       await authService.login(values);
       const me = await refetchUser(true);
+      if (!me) {
+        setIsLoggingIn(false);
+        const msg = 'Se validó tu sesión pero no se pudo cargar tu perfil. Intenta nuevamente en unos segundos.';
+        setLoginError(msg);
+        showToast(msg, 'error');
+        return;
+      }
 
       const isNewUser = typeof window !== 'undefined' && window.location.search.includes('registered=true');
-      if (isNewUser || !me?.activeGalponId) {
+      if (isNewUser || !me.activeGalponId) {
         router.push('/dashboard/galpones');
       } else {
         router.push('/dashboard');
@@ -54,7 +67,9 @@ export default function LoginPage() {
       router.refresh();
     } catch (err) {
       setIsLoggingIn(false);
-      showToast(err instanceof Error ? err.message : 'Error al iniciar sesión.', 'error');
+      const msg = translateAuthError(err);
+      setLoginError(msg);
+      showToast(msg, 'error');
     }
   };
 
@@ -147,6 +162,13 @@ export default function LoginPage() {
             <p className="text-red-500 text-sm mt-1">{errors.password.message}</p>
           )}
         </div>
+
+        {loginError && (
+          <div role="alert" className="flex items-start gap-2.5 p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300 text-sm">
+            <AlertCircle size={18} className="shrink-0 mt-0.5" />
+            <span>{loginError}</span>
+          </div>
+        )}
 
         <button
           type="submit"

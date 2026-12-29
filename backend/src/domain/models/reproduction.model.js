@@ -37,7 +37,12 @@ const Reproduction = sequelize.define('Reproduction', {
 
     bornKits: {
         type: DataTypes.INTEGER,
-        allowNull: true
+        allowNull: true,
+        validate: {
+            isInt: true,
+            min: 0,
+            max: 25
+        }
     },
     cancellationReason: {
         type: DataTypes.STRING(255),
@@ -84,7 +89,9 @@ const Reproduction = sequelize.define('Reproduction', {
         { fields: ['femaleId'] },
         { fields: ['galponId'] },
         { fields: ['status'] },
-        { fields: ['mountDate'] }
+        { fields: ['mountDate'] },
+        { fields: ['galponId', 'status'] },
+        { fields: ['galponId', 'estimatedBirthDate'] }
     ]
 });
 

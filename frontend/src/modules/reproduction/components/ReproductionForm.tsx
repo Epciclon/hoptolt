@@ -28,6 +28,8 @@ export function ReproductionForm({ onSuccess, onCancel, editingReproduction }: R
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
     defaultValues: editingReproduction ? {
       femaleId: editingReproduction.femaleId,
       maleId: editingReproduction.maleId || 0,

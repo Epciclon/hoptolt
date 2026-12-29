@@ -273,6 +273,51 @@ const throwPermissionError = (moduleName, action) => {
     throw new AppError(`No tiene permisos para ${actionText} en el módulo ${moduleText}`, 403);
 };
 
+const authzCache = new Map();
+const AUTHZ_CACHE_TTL = 2 * 60 * 1000;
+
+const getAuthzCacheKey = (profileId, galponId) => `${profileId}:${galponId}`;
+
+const getCachedMembership = (profileId, galponId) => {
+    if (process.env.NODE_ENV === 'test') return null;
+    const entry = authzCache.get(getAuthzCacheKey(profileId, galponId));
+    if (entry && Date.now() - entry.timestamp < AUTHZ_CACHE_TTL) {
+        return entry.membership;
+    }
+    if (entry) authzCache.delete(getAuthzCacheKey(profileId, galponId));
+    return null;
+};
+
+const setCachedMembership = (profileId, galponId, membership) => {
+    if (process.env.NODE_ENV === 'test' || !membership) return;
+    authzCache.set(getAuthzCacheKey(profileId, galponId), {
+        membership,
+        timestamp: Date.now()
+    });
+};
+
+const clearAuthorizationCache = (profileId = null, galponId = null) => {
+    if (profileId && galponId) {
+        authzCache.delete(getAuthzCacheKey(profileId, galponId));
+        return;
+    }
+    if (profileId) {
+        const prefix = `${profileId}:`;
+        for (const key of authzCache.keys()) {
+            if (key.startsWith(prefix)) authzCache.delete(key);
+        }
+        return;
+    }
+    if (galponId) {
+        const suffix = `:${galponId}`;
+        for (const key of authzCache.keys()) {
+            if (key.endsWith(suffix)) authzCache.delete(key);
+        }
+        return;
+    }
+    authzCache.clear();
+};
+
 const requirePermission = (moduleName, action) => {
     return async (req, res, next) => {
         try {
@@ -286,17 +331,23 @@ const requirePermission = (moduleName, action) => {
                 throw new AppError('Debe seleccionar un galpón activo para realizar esta acción.', 403);
             }
 
-            const membership = await FarmMember.findOne({
-                where: {
-                    profileId: profile.id,
-                    galponId: profile.activeGalponId,
-                    status: 'active'
-                }
-            });
+            let membership = getCachedMembership(profile.id, profile.activeGalponId);
+            if (!membership) {
+                membership = await FarmMember.findOne({
+                    where: {
+                        profileId: profile.id,
+                        galponId: profile.activeGalponId,
+                        status: 'active'
+                    }
+                });
+                setCachedMembership(profile.id, profile.activeGalponId, membership);
+            }
 
             if (!membership) {
                 throw new AppError('No tiene acceso al galpón activo o su membresía está inactiva.', 403);
             }
+
+            req.membership = membership;
 
             if (membership.role === 'owner') {
                 return next();
@@ -314,4 +365,4 @@ const requirePermission = (moduleName, action) => {
     };
 };
 
-module.exports = { requirePermission };
+module.exports = { requirePermission, clearAuthorizationCache };

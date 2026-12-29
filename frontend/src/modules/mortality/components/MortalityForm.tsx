@@ -77,8 +77,8 @@ export function MortalityForm({ selectedRabbits, onSuccess, onCancel }: Readonly
       return;
     }
 
-    if (!observations.trim()) {
-      showToast('Las observaciones son obligatorias.', 'error');
+    if (cause === 'otra' && !observations.trim()) {
+      showToast('Las observaciones son obligatorias cuando la causa es Otra.', 'error');
       setSubmitting(false);
       return;
     }
@@ -224,7 +224,7 @@ export function MortalityForm({ selectedRabbits, onSuccess, onCancel }: Readonly
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="observationsInput" className="text-sm font-medium text-main">
-          Observaciones - ¿Qué pasó? <span className="text-muted ml-0.5">*</span>
+          Observaciones {cause === 'otra' && <span className="text-muted ml-0.5">*</span>}
         </label>
         <textarea
           id="observationsInput"
@@ -232,8 +232,8 @@ export function MortalityForm({ selectedRabbits, onSuccess, onCancel }: Readonly
           rows={3}
           value={observations}
           onChange={(e) => setObservations(e.target.value)}
-          placeholder="Ingresa qué pasó. Ej: Murió porque tenía la barriga hinchada..."
-          required
+          placeholder={cause === 'otra' ? 'Describe brevemente la causa...' : 'Opcional: detalles adicionales...'}
+          required={cause === 'otra'}
         />
       </div>
 

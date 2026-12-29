@@ -49,7 +49,8 @@ const Galpon = sequelize.define('Galpon', {
         allowNull: false,
         validate: {
             isInt: true,
-            min: 1
+            min: 1,
+            max: 999
         }
     },
     foodTypes: {
@@ -67,7 +68,8 @@ const Galpon = sequelize.define('Galpon', {
         allowNull: false,
         validate: {
             isInt: true,
-            min: 1
+            min: 1,
+            max: 365
         }
     },
     isActive: {
@@ -87,7 +89,8 @@ const Galpon = sequelize.define('Galpon', {
     tableName: 'galpones',
     timestamps: true,
     indexes: [
-        { unique: true, fields: ['name', 'profileId'] }
+        { unique: true, fields: ['name', 'profileId'] },
+        { fields: ['profileId'] }
     ]
 });
 

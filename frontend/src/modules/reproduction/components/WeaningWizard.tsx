@@ -228,8 +228,15 @@ export function WeaningWizard({ open, onClose, onFinish, reproduction, finishing
                     label="Cantidad de gazapos nacidos"
                     type="number"
                     min={0}
+                    max={25}
+                    step={1}
                     value={inputBornKits}
                     onChange={(e) => setInputBornKits(e.target.value)}
+                    error={
+                      inputBornKits !== '' && (Number(inputBornKits) < 0 || Number(inputBornKits) > 25 || !Number.isInteger(Number(inputBornKits)))
+                        ? 'Debe ser un entero entre 0 y 25.'
+                        : undefined
+                    }
                     placeholder="Ej: 6"
                     autoFocus
                   />
@@ -249,7 +256,7 @@ export function WeaningWizard({ open, onClose, onFinish, reproduction, finishing
                   type="button"
                   variant="primary"
                   onClick={handleSaveBornKits}
-                  disabled={inputBornKits === '' || savingKits}
+                  disabled={inputBornKits === '' || Number(inputBornKits) < 0 || Number(inputBornKits) > 25 || !Number.isInteger(Number(inputBornKits)) || savingKits}
                   loading={savingKits}
                 >
                   Guardar y Continuar
@@ -378,6 +385,7 @@ export function WeaningWizard({ open, onClose, onFinish, reproduction, finishing
                 type="number"
                 min={1}
                 max={maxAllowedKits}
+                step={1}
                 value={keepCountStr}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -404,6 +412,7 @@ export function WeaningWizard({ open, onClose, onFinish, reproduction, finishing
               <Button
                 type="button"
                 variant="primary"
+                disabled={keepCountStr === ''}
                 onClick={() => { setCurrentIndex(0); setStep('register'); }}
               >
                 Continuar

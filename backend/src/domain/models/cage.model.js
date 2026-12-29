@@ -26,7 +26,7 @@ const Cage = sequelize.define('Cage', {
         allowNull: false,
         validate: {
             min: 1,
-            max: 100,
+            max: 12,
             isInt: { msg: 'La capacidad debe ser un entero positivo' }
         }
     },
@@ -55,7 +55,9 @@ const Cage = sequelize.define('Cage', {
     tableName: 'cages',
     timestamps: true,
     indexes: [
-        { unique: true, fields: ['number', 'galponId'] }
+        { unique: true, fields: ['number', 'galponId'] },
+        { fields: ['galponId', 'number'] },
+        { fields: ['galponId', 'status', 'type'] }
     ]
 });
 

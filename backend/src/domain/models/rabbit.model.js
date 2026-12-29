@@ -81,7 +81,11 @@ const Rabbit = sequelize.define('Rabbit', {
             unique: true,
             fields: ['code', 'galponId'],
             name: 'unique_code_galpon'
-        }
+        },
+        { fields: ['galponId', 'deletedAt', 'createdAt'] },
+        { fields: ['galponId', 'race'] },
+        { fields: ['galponId', 'sex'] },
+        { fields: ['galponId', 'purpose'] }
     ]
 });
 

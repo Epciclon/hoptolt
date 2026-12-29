@@ -178,7 +178,7 @@ function IncidentOwnerResponseForm({
             onChange={(e) => setSelectedStatus(e.target.value as FormStatus)}
             className="px-2.5 py-1.5 text-xs bg-theme-surface border border-strong rounded-lg text-main focus:outline-none focus:ring-2 focus:ring-primary-500"
           >
-            <option value="draft">Borrador</option>
+            <option value="draft">Atendida</option>
             <option value="pending">Pendiente</option>
           </select>
         </div>

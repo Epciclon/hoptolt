@@ -38,6 +38,7 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
 
   const [toRegisterBirth, setToRegisterBirth] = useState<Reproduction | null>(null);
   const [actualBirthDate, setActualBirthDate] = useState<string>('');
+  const [birthBornKits, setBirthBornKits] = useState<string>('');
   const [registeringBirth, setRegisteringBirth] = useState(false);
 
   const [editingReproduction, setEditingReproduction] = useState<Reproduction | null>(null);
@@ -93,11 +94,22 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
     e.preventDefault();
     if (!toRegisterBirth || !actualBirthDate) return;
 
+    const payload: { actualBirthDate: string; bornKits?: number } = { actualBirthDate };
+    if (birthBornKits !== '') {
+      const parsed = Number(birthBornKits);
+      if (!Number.isInteger(parsed) || parsed < 0 || parsed > 25) {
+        showToast('La cantidad de gazapos debe ser un entero entre 0 y 25.', 'error');
+        return;
+      }
+      payload.bornKits = parsed;
+    }
+
     setRegisteringBirth(true);
     try {
-      await registerBirth(toRegisterBirth.id, { actualBirthDate });
+      await registerBirth(toRegisterBirth.id, payload);
       setToRegisterBirth(null);
       setActualBirthDate('');
+      setBirthBornKits('');
       setExpandedId(null);
       showToast('Parto registrado exitosamente. La coneja pasó a Fase 3.', 'success');
     } catch (error: any) {
@@ -384,6 +396,7 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
           if (registeringBirth) return;
           setToRegisterBirth(null);
           setActualBirthDate('');
+          setBirthBornKits('');
         }}
         title={(() => {
           const label = toRegisterBirth?.femaleName ? `${toRegisterBirth.femaleName} - ${toRegisterBirth.femaleCode}` : (toRegisterBirth?.femaleCode ?? '');
@@ -392,7 +405,7 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
       >
         <form onSubmit={handleRegisterBirth} className="space-y-4">
           <p className="text-sm text-muted">
-            Ingresa la fecha real del parto. La coneja pasará a la fase de lactancia por un mes aproximado.
+            Ingresa la fecha real del parto y, si deseas, la cantidad de gazapos nacidos en el mismo paso.
           </p>
 
           <div>
@@ -406,14 +419,32 @@ export function ReproductionCatalog({ searchTerm, onSearchChange }: Readonly<Rep
             />
           </div>
 
+          <div>
+            <Input
+              label="Gazapos nacidos"
+              type="number"
+              min={0}
+              max={25}
+              step={1}
+              placeholder="Opcional - entre 0 y 25"
+              value={birthBornKits}
+              onChange={(e) => setBirthBornKits(e.target.value)}
+              error={
+                birthBornKits !== '' && (Number(birthBornKits) < 0 || Number(birthBornKits) > 25 || !Number.isInteger(Number(birthBornKits)))
+                  ? 'Debe ser un entero entre 0 y 25.'
+                  : undefined
+              }
+            />
+          </div>
+
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" disabled={registeringBirth} onClick={() => { setToRegisterBirth(null); setActualBirthDate(''); }}>
+            <Button type="button" variant="outline" disabled={registeringBirth} onClick={() => { setToRegisterBirth(null); setActualBirthDate(''); setBirthBornKits(''); }}>
               Cancelar
             </Button>
             <Button
               type="submit"
               variant="primary"
-              disabled={!actualBirthDate || registeringBirth}
+              disabled={!actualBirthDate || registeringBirth || (birthBornKits !== '' && (Number(birthBornKits) < 0 || Number(birthBornKits) > 25 || !Number.isInteger(Number(birthBornKits))))}
               loading={registeringBirth}
             >
               <span className="sm:hidden">Guardar</span>

@@ -6,6 +6,7 @@ const notificationService = require('../notification/notification.service');
 const galponRepository = require('../galpon/galpon.repository');
 const { recordWorkerChange } = require('../../common/helpers/audit.helper');
 
+const { clearAuthorizationCache } = require('../../common/middlewares/authorization.middleware');
 const SENSITIVE_MODULES = new Set(['cages', 'races', 'rabbits', 'assignments', 'genealogy', 'reports']);
 
 class FarmMemberService {
@@ -28,9 +29,13 @@ class FarmMemberService {
     async createOwnerMembership(profileId, galponId) {
         const existing = await farmMemberRepository.findMembership(profileId, galponId);
         if (existing) {
-            return farmMemberRepository.update(existing, { role: 'owner', status: 'active' });
+            const updated = await farmMemberRepository.update(existing, { role: 'owner', status: 'active' });
+            clearAuthorizationCache(profileId, galponId);
+            return updated;
         }
-        return farmMemberRepository.create({ profileId, galponId, role: 'owner', status: 'active' });
+        const created = await farmMemberRepository.create({ profileId, galponId, role: 'owner', status: 'active' });
+        clearAuthorizationCache(profileId, galponId);
+        return created;
     }
 
     async createWorkerMembership(profileId, galponId) {
@@ -43,9 +48,13 @@ class FarmMemberService {
                 farmMemberRepository.replacePermissions(existing.id, []),
                 farmMemberRepository.replaceWorkerCages(existing.id, [])
             ]);
-            return farmMemberRepository.update(existing, { role: 'worker', status: 'active' });
+            const updated = await farmMemberRepository.update(existing, { role: 'worker', status: 'active' });
+            clearAuthorizationCache(profileId, galponId);
+            return updated;
         }
-        return farmMemberRepository.create({ profileId, galponId, role: 'worker', status: 'active' });
+        const created = await farmMemberRepository.create({ profileId, galponId, role: 'worker', status: 'active' });
+        clearAuthorizationCache(profileId, galponId);
+        return created;
     }
 
     async getWorkerById(farmMemberId, requestingProfileId) {
@@ -102,6 +111,7 @@ class FarmMemberService {
             this._syncContractNotification(member, requestingProfileId, addedModules)
         ]);
 
+        clearAuthorizationCache(member.profileId, member.galponId);
         return farmMemberRepository.findById(farmMemberId);
     }
 
@@ -222,6 +232,7 @@ class FarmMemberService {
             farmMemberRepository.deactivate(member),
             Notification.destroy({ where: notificationCleanupWhere })
         ]);
+        clearAuthorizationCache(member.profileId, member.galponId);
 
         if (workerProfile && workerProfile.activeGalponId === member.galponId) {
             await workerProfile.update({ activeGalponId: null });

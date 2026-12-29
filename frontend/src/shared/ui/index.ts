@@ -42,3 +42,6 @@ export * from './SelectionActionBar';
 export * from './TutorialButton';
 export * from './RabbitAvatar';
 export { FullScreenLoader } from './FullScreenLoader';
+export { Skeleton, CatalogGridSkeleton, TableRowsSkeleton, KpiCardsSkeleton } from './Skeleton';
+export { RabbitBatchCatalog } from './RabbitBatchCatalog';
+export type { RabbitBatchCatalogProps } from './RabbitBatchCatalog';

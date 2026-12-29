@@ -63,6 +63,14 @@ export function useCageSelection(
     );
   };
 
+  const toggleCageRabbits = (rabbitIds: number[]) => {
+    setSelectedRabbitIds(prev => {
+      const allSelected = rabbitIds.every(id => prev.includes(id));
+      if (allSelected) return prev.filter(id => !rabbitIds.includes(id));
+      return Array.from(new Set([...prev, ...rabbitIds]));
+    });
+  };
+
   const selectAllRabbits = () => {
     if (selectedRabbitIds.length === assignedRabbits.length && assignedRabbits.length > 0) {
       setSelectedRabbitIds([]);
@@ -99,6 +107,7 @@ export function useCageSelection(
     selectedRabbitIds,
     setSelectedRabbitIds,
     toggleRabbit,
+    toggleCageRabbits,
     selectAllRabbits,
     isAllSelected: isAllRabbitsSelected,
     isAllRabbitsSelected,
