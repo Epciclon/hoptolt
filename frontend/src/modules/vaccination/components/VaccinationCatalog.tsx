@@ -2,14 +2,12 @@
 
 import { useState } from 'react';
 
-import { Button, LoadingMessage, CageGroupGrid, SelectionActionBar } from '@/shared/ui';
-import { Pagination } from '@/shared/ui/Pagination';
+import { LoadingMessage, RabbitBatchCatalog } from '@/shared/ui';
 import { useToast } from '@/shared/contexts/ToastContext';
 import { useVaccination } from '../hooks/useVaccination';
 import { useCageSelection, formatBatchRabbitError } from '@/shared/hooks/useCageSelection';
 import { formatDateTime } from '@/shared/utils/dateUtils';
 
-import { FilterBar } from '@/shared/ui/FilterBar';
 import { usePermissions } from '@/modules/farmMember/hooks/usePermissions';
 
 interface VaccinationCatalogProps {
@@ -24,11 +22,11 @@ export function VaccinationCatalog({ onSuccess }: Readonly<VaccinationCatalogPro
   const { showToast } = useToast();
   const { can } = usePermissions();
   const canCreate = can('vaccination', 'canCreate');
-  
+
   const {
     selectedRabbitIds,
-    setSelectedRabbitIds,
     toggleRabbit,
+    toggleCageRabbits,
     selectAllRabbits,
     isAllRabbitsSelected,
     paginatedGroups,
@@ -37,14 +35,6 @@ export function VaccinationCatalog({ onSuccess }: Readonly<VaccinationCatalogPro
     setCurrentPage,
     clearSelection
   } = useCageSelection(assignedRabbits, searchTerm);
-
-  const toggleCageRabbits = (rabbitIds: number[]) => {
-    setSelectedRabbitIds(prev => {
-      const allSelected = rabbitIds.every(id => prev.includes(id));
-      if (allSelected) return prev.filter(id => !rabbitIds.includes(id));
-      return Array.from(new Set([...prev, ...rabbitIds]));
-    });
-  };
 
   const [selectedVaccines, setSelectedVaccines] = useState<string[]>(() => {
     if (typeof window !== 'undefined') {
@@ -123,11 +113,10 @@ export function VaccinationCatalog({ onSuccess }: Readonly<VaccinationCatalogPro
                   key={vaccine.name}
                   type="button"
                   onClick={() => (isSelected ? handleVaccineRemove(vaccine.name) : handleVaccineSelect(vaccine.name))}
-                  className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm'
-                      : 'bg-theme-surface text-main border-default hover:border-emerald-500'
-                  }`}
+                  className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition-all cursor-pointer ${isSelected
+                    ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm'
+                    : 'bg-theme-surface text-main border-default hover:border-emerald-500'
+                    }`}
                 >
                   {vaccine.name} - cada {vaccine.period} días
                 </button>
@@ -137,28 +126,12 @@ export function VaccinationCatalog({ onSuccess }: Readonly<VaccinationCatalogPro
         )}
       </div>
 
-      <div className="w-full relative z-10">
-        <FilterBar
-          searchValue={searchTerm}
-          onSearchChange={setSearchTerm}
-          searchPlaceholder="Buscar por nombre, código o jaula..."
-        />
-      </div>
-
-      {assignedRabbits.length > 0 && (
-        <div className="flex justify-end">
-          <Button
-            type="button"
-            variant={isAllRabbitsSelected ? 'success' : 'secondary'}
-            size="sm"
-            onClick={selectAllRabbits}
-          >
-            {isAllRabbitsSelected ? 'Deseleccionar todos' : 'Seleccionar todos'}
-          </Button>
-        </div>
-      )}
-
-      <CageGroupGrid
+      <RabbitBatchCatalog
+        searchTerm={searchTerm}
+        onSearchChange={setSearchTerm}
+        totalRabbitsCount={assignedRabbits.length}
+        isAllRabbitsSelected={isAllRabbitsSelected}
+        onSelectAllRabbits={selectAllRabbits}
         cageGroups={paginatedGroups}
         selectedRabbitIds={selectedRabbitIds}
         onToggleRabbit={toggleRabbit}
@@ -180,20 +153,9 @@ export function VaccinationCatalog({ onSuccess }: Readonly<VaccinationCatalogPro
             </div>
           );
         }}
-      />
-      {totalPages > 1 && (
-        <div className="mt-6 flex justify-center">
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={setCurrentPage}
-          />
-        </div>
-      )}
-
-      <SelectionActionBar
-        count={selectedRabbitIds.length}
-        itemName="conejo"
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
         buttonText="Registrar Vacunación"
         onRegister={handleRegister}
         isSubmitting={isCreating}

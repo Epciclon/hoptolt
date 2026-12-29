@@ -1,12 +1,10 @@
 'use client';
 
-import { Button, LoadingMessage, CageGroupGrid, SelectionActionBar } from '@/shared/ui';
-import { Pagination } from '@/shared/ui/Pagination';
+import { LoadingMessage, RabbitBatchCatalog } from '@/shared/ui';
 import { useToast } from '@/shared/contexts/ToastContext';
 import { useDeworming } from '../hooks/useDeworming';
 import { useCageSelection, formatBatchRabbitError } from '@/shared/hooks/useCageSelection';
 import { formatDateTime } from '@/shared/utils/dateUtils';
-import { FilterBar } from '@/shared/ui/FilterBar';
 import { useState } from 'react';
 import { usePermissions } from '@/modules/farmMember/hooks/usePermissions';
 
@@ -24,8 +22,8 @@ export function DewormingCatalog({ onSuccess }: Readonly<DewormingCatalogProps>)
   
   const {
     selectedRabbitIds,
-    setSelectedRabbitIds,
     toggleRabbit,
+    toggleCageRabbits,
     selectAllRabbits,
     isAllRabbitsSelected,
     paginatedGroups,
@@ -34,14 +32,6 @@ export function DewormingCatalog({ onSuccess }: Readonly<DewormingCatalogProps>)
     setCurrentPage,
     clearSelection
   } = useCageSelection(assignedRabbits, searchTerm);
-
-  const toggleCageRabbits = (rabbitIds: number[]) => {
-    setSelectedRabbitIds(prev => {
-      const allSelected = rabbitIds.every(id => prev.includes(id));
-      if (allSelected) return prev.filter(id => !rabbitIds.includes(id));
-      return Array.from(new Set([...prev, ...rabbitIds]));
-    });
-  };
 
   const getRabbitLastDeworming = (rabbitId: number) => {
     const rabbitDewormings = dewormings.filter(d => d.rabbitId === rabbitId);
@@ -83,28 +73,12 @@ export function DewormingCatalog({ onSuccess }: Readonly<DewormingCatalogProps>)
         </p>
       </div>
 
-      <div className="w-full relative z-10 mb-2">
-        <FilterBar
-          searchValue={searchTerm}
-          onSearchChange={setSearchTerm}
-          searchPlaceholder="Buscar por nombre, código o jaula..."
-        />
-      </div>
-
-      {assignedRabbits.length > 0 && (
-        <div className="flex justify-end">
-          <Button
-            type="button"
-            variant={isAllRabbitsSelected ? 'success' : 'secondary'}
-            size="sm"
-            onClick={selectAllRabbits}
-          >
-            {isAllRabbitsSelected ? 'Deseleccionar todos' : 'Seleccionar todos'}
-          </Button>
-        </div>
-      )}
-
-      <CageGroupGrid
+      <RabbitBatchCatalog
+        searchTerm={searchTerm}
+        onSearchChange={setSearchTerm}
+        totalRabbitsCount={assignedRabbits.length}
+        isAllRabbitsSelected={isAllRabbitsSelected}
+        onSelectAllRabbits={selectAllRabbits}
         cageGroups={paginatedGroups}
         selectedRabbitIds={selectedRabbitIds}
         onToggleRabbit={toggleRabbit}
@@ -121,21 +95,9 @@ export function DewormingCatalog({ onSuccess }: Readonly<DewormingCatalogProps>)
             </div>
           );
         }}
-      />
-
-      {totalPages > 1 && (
-        <div className="mt-6 flex justify-center">
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={setCurrentPage}
-          />
-        </div>
-      )}
-
-      <SelectionActionBar
-        count={selectedRabbitIds.length}
-        itemName="conejo"
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
         buttonText="Registrar Desparasitación"
         onRegister={handleRegister}
         isSubmitting={isCreating}

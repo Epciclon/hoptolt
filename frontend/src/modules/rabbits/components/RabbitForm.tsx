@@ -17,6 +17,7 @@ import { useSupabase } from '@/hooks/useSupabase';
 import { ImagePlaceholder } from '@/shared/ui/ImagePlaceholder';
 import Image from 'next/image';
 import { calculateEstimatedWeight, calculateAgeMonths } from '@/modules/growth/utils/growthEstimations';
+import { invalidateQueryKeys, RABBIT_CATALOG_QUERY_KEYS } from '@/shared/utils/queryInvalidation';
 
 const schema = z.object({
   race: z.string().min(1, 'Selecciona una raza.'),
@@ -194,13 +195,12 @@ export function RabbitForm({
           );
         }
 
-        queryClient.invalidateQueries({ queryKey: ['rabbits'] });
-        queryClient.invalidateQueries({ queryKey: ['dashboardCalendar'] });
-        queryClient.invalidateQueries({ queryKey: ['assignments'] });
-        queryClient.invalidateQueries({ queryKey: ['assignedRabbits'] });
-        queryClient.invalidateQueries({ queryKey: ['availableRabbits'] });
-        queryClient.invalidateQueries({ queryKey: ['operativeCages'] });
-        queryClient.invalidateQueries({ queryKey: ['cages'] });
+        invalidateQueryKeys(queryClient, [
+          ...RABBIT_CATALOG_QUERY_KEYS,
+          ['dashboardCalendar'],
+          ['operativeCages'],
+          ['cages'],
+        ]);
 
         const keepCreating = createAnotherRef.current;
         createAnotherRef.current = false;
@@ -245,12 +245,11 @@ export function RabbitForm({
         }
         await rabbitService.update(rabbitId!, updateData);
         showToast('Conejo actualizado exitosamente.', 'success');
-        queryClient.invalidateQueries({ queryKey: ['rabbits'] });
-        queryClient.invalidateQueries({ queryKey: ['dashboardCalendar'] });
-        queryClient.invalidateQueries({ queryKey: ['rabbitGrowth', rabbitId] });
-        queryClient.invalidateQueries({ queryKey: ['assignments'] });
-        queryClient.invalidateQueries({ queryKey: ['assignedRabbits'] });
-        queryClient.invalidateQueries({ queryKey: ['availableRabbits'] });
+        invalidateQueryKeys(queryClient, [
+          ...RABBIT_CATALOG_QUERY_KEYS,
+          ['dashboardCalendar'],
+          ['rabbitGrowth', rabbitId],
+        ]);
         await onSuccess?.();
       }
     } catch (err) {

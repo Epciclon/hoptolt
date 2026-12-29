@@ -13,6 +13,7 @@ import { useSupabase } from '../../../hooks/useSupabase';
 import { X, Upload } from 'lucide-react';
 import Image from 'next/image';
 import { useQueryClient } from '@tanstack/react-query';
+import { invalidateQueryKeys, RABBIT_CATALOG_QUERY_KEYS } from '@/shared/utils/queryInvalidation';
 
 const schema = z.object({
   name: z
@@ -112,11 +113,7 @@ export function RaceForm({ mode, defaultValues, raceId, onSuccess, onCancel }: R
         await raceService.update(raceId!, updateData);
         showToast('Raza actualizada exitosamente.', 'success');
       }
-      queryClient.invalidateQueries({ queryKey: ['races'] });
-      queryClient.invalidateQueries({ queryKey: ['rabbits'] });
-      queryClient.invalidateQueries({ queryKey: ['assignments'] });
-      queryClient.invalidateQueries({ queryKey: ['assignedRabbits'] });
-      queryClient.invalidateQueries({ queryKey: ['availableRabbits'] });
+      invalidateQueryKeys(queryClient, [['races'], ...RABBIT_CATALOG_QUERY_KEYS]);
       onSuccess?.();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Error al guardar la raza.', 'error');
